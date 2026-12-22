@@ -1,0 +1,75 @@
+name: Android app
+
+# Builds the Android app and tries it on emulators. The release build that it keeps is not signed, because the
+# signing key is never in this repository. See android/README.md.
+on:
+  push:
+    paths: [android/**, backend/lib/**, shared/**, frontend/cat.jpg, .github/workflows/android.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: ./gradlew --no-daemon assembleDebug assembleRelease lintDebug
+        working-directory: android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: android/app/build/outputs/apk/*/*.apk
+      - if: failure()
+        run: cat android/app/build/reports/lint-results-debug.txt || true
+
+  try:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { android: 12, api: 31 }
+          - { android: 15, api: 35 }
+    name: try on Android ${{ matrix.android }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: apk }
+      - name: Make a HEIC photo
+        run: |
+          pip install --quiet pillow pillow-heif
+          python3 -c "
+          import os, pillow_heif
+          from PIL import Image
+          pillow_heif.register_heif_opener(); os.makedirs('out')
+          Image.open('frontend/cat.jpg').convert('RGB').resize((1200, 800)).save('out/holiday.heic', quality=95)"
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          script: node android/test/run.js apk/debug/app-debug.apk out
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "tried-on-android-${{ matrix.android }}", path: out }

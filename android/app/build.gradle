@@ -1,0 +1,33 @@
+plugins { id 'com.android.application' version '8.13.0' }
+
+def version = '1.1.0'   // raise this for each release, and versionCode by at least 1
+
+android {
+    namespace 'com.jurioton.photoinchess'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.jurioton.photoinchess'
+        minSdk 29
+        targetSdk 35
+        versionCode 1
+        versionName version
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { abortOnError true }
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('page')
+}
+
+// The page is put together from android/page and the same code that the server uses.
+def page = tasks.register('page', Exec) {
+    def out = layout.buildDirectory.dir('page/page')
+    inputs.dir rootProject.file('page')
+    inputs.dir rootProject.file('../backend/lib')
+    inputs.dir rootProject.file('../shared')
+    inputs.file rootProject.file('make-page.js')
+    outputs.dir out
+    commandLine 'node', rootProject.file('make-page.js').path, out.get().asFile.path
+}
+tasks.named('preBuild') { dependsOn page }
