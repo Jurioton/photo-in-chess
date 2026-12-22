@@ -46,20 +46,30 @@ const expect = async (n, pattern) => { const t = await text('m' + n); say(`part 
 
 // ---- Android's own screens ----
 function screen() {
-  try { shell('uiautomator dump /sdcard/screen.xml'); } catch { return []; }
-  return [...shell('cat /sdcard/screen.xml').matchAll(/<node [^>]*>/g)].map(([n]) => {
+  let xml;                                          // a busy screen can't be read, and must not leave the last one behind
+  try { xml = shell('rm -f /sdcard/screen.xml; uiautomator dump /sdcard/screen.xml >/dev/null 2>&1; cat /sdcard/screen.xml 2>/dev/null'); } catch { return []; }
+  return [...xml.matchAll(/<node [^>]*>/g)].map(([n]) => {
     const get = k => (new RegExp(` ${k}="([^"]*)"`).exec(n) || [])[1] || '', [x0, y0, x1, y1] = get('bounds').match(/\d+/g).map(Number);
     return { text: get('text'), about: get('content-desc'), app: get('package'), x: x0 + x1 >> 1, y: y0 + y1 >> 1 };
   });
 }
 async function tap(pattern) {
-  const n = await until(`"${pattern}" on the screen`, () => screen().find(n => n.app !== APP && (pattern.test(n.text) || pattern.test(n.about))), 45);
+  let looks = 0;
+  const n = await until(`"${pattern}" on the screen`, () => {
+    const all = screen(), n = all.find(n => n.app !== APP && (pattern.test(n.text) || pattern.test(n.about)));
+    if (!n && all.length && ++looks % 3 === 0) shell('input swipe 500 1700 500 900 400');       // it may be further down
+    return n;
+  }, 60);
   shell(`input tap ${n.x} ${n.y}`); await sleep(1200);
 }
 // The picker starts wherever it was last, so go to a file by way of the menu: device, then folders.
 async function pick(folders, file) {
   await until('the picker', () => screen().some(n => /documentsui/.test(n.app)));
-  await tap(/^Show roots$/); await tap(/sdk_gphone|Android SDK|^Internal storage$/i);
+  for (let i = 0; i < 4; i++) {                     // the menu can close again while the pictures are still loading
+    await tap(/^Show roots$/); await tap(/sdk_gphone|Android SDK|^Internal storage$/i); await sleep(2000);
+    if (screen().some(n => folders[0].test(n.text))) break;
+    shot('menu-again');
+  }
   for (const f of folders) await tap(f);
   await tap(file);
 }
