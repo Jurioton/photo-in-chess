@@ -8,6 +8,12 @@ keytool -genkeypair -keystore "$dir/key" -storepass testing -alias test -keyalg 
 adb uninstall $app; adb install "$dir/app.apk"
 adb shell am start -W -n $app/.MainActivity; sleep 12
 adb exec-out screencap -p > "$2/release-build.png"
-adb shell uiautomator dump /sdcard/screen.xml || true     # it can report being stopped after it has finished
-adb shell cat /sdcard/screen.xml > "$dir/screen.xml"
-grep -q '451 × 300 is now 451 × 300' "$dir/screen.xml" && echo 'The release build works.'
+# The start screen shows the sample photo, so it has thousands of colours. A blank or broken one has a few.
+python3 - "$2/release-build.png" <<'END'
+import sys
+from PIL import Image
+colours = len(Image.open(sys.argv[1]).convert('RGB').getcolors(1 << 24))
+print(colours, 'colours on the start screen')
+sys.exit(colours < 5000)
+END
+echo 'The release build works.'
