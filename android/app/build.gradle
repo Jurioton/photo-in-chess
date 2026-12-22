@@ -1,0 +1,36 @@
+plugins { id 'com.android.application' version '8.13.0' }
+
+// The version is the one in package.json. 1.2.3 gets the code 10203, because Android needs a number that only goes up.
+def version = new groovy.json.JsonSlurper().parse(rootProject.file('../package.json')).version
+def (major, minor, patch) = version.tokenize('.')*.toInteger()
+
+android {
+    namespace 'com.jurioton.photoinchess'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.jurioton.photoinchess'
+        minSdk 29
+        targetSdk 35
+        versionCode major * 10000 + minor * 100 + patch
+        versionName version
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { abortOnError true }
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('page')
+}
+
+// The page is put together from android/page and the same code that the server uses.
+def page = tasks.register('page', Exec) {
+    def out = layout.buildDirectory.dir('page/page')
+    inputs.dir rootProject.file('page')
+    inputs.dir rootProject.file('../backend/lib')
+    inputs.dir rootProject.file('../shared')
+    inputs.files rootProject.file('../frontend/cat.jpg'), rootProject.file('../frontend/password.js')
+    inputs.file rootProject.file('make-page.js')
+    outputs.dir out
+    commandLine 'node', rootProject.file('make-page.js').path, out.get().asFile.path
+}
+tasks.named('preBuild') { dependsOn page }
