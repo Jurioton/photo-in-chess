@@ -1,6 +1,8 @@
 plugins { id 'com.android.application' version '8.13.0' }
 
-def version = '1.1.0'   // raise this for each release, and versionCode by at least 1
+// The version is the one in package.json. 1.2.3 gets the code 10203, because Android needs a number that only goes up.
+def version = new groovy.json.JsonSlurper().parse(rootProject.file('../package.json')).version
+def (major, minor, patch) = version.tokenize('.')*.toInteger()
 
 android {
     namespace 'com.jurioton.photoinchess'
@@ -9,7 +11,7 @@ android {
         applicationId 'com.jurioton.photoinchess'
         minSdk 29
         targetSdk 35
-        versionCode 1
+        versionCode major * 10000 + minor * 100 + patch
         versionName version
     }
     compileOptions {

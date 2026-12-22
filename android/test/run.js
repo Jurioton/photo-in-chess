@@ -40,6 +40,8 @@ const click = what => page(`document.getElementById('${what}').click()`);
 const text = what => page(`document.getElementById('${what}').textContent`);
 const idle = seconds => until('the page to finish', () => page(`!document.body.classList.contains('busy')`), seconds);
 const pixels = async what => Buffer.from(await page(`(() => { const c = document.getElementById('${what}'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = ''; for (let i = 0; i < d.length; i += 4) s += String.fromCharCode(d[i], d[i + 1], d[i + 2]); return btoa(s); })()`), 'base64');
+// A picked file reaches the page a moment after the picker closes, and its name is shown when it has been read.
+const chosen = async (n, name) => { await until(name + ' in the page', async () => (await text('i' + n)).startsWith(name)); await idle(); };
 const expect = async (n, pattern) => { const t = await text('m' + n); say(`part ${n}:`, t); assert.match(t, pattern); };
 
 // ---- Android's own screens ----
@@ -80,7 +82,7 @@ async function pick(folders, file) {
   assert.strictEqual(net, 'blocked');
 
   say('A HEIC photo from the phone');
-  await click('f1'); await sleep(2000); shot('picker'); await pick([/^Download$/, /^test$/], /holiday/); await idle();
+  await click('f1'); await sleep(2000); shot('picker'); await pick([/^Download$/, /^test$/], /holiday/); await chosen(1, 'holiday');
   await expect(1, /^1200 × 800 is now 512 × 341/); shot('heic');
   await page('document.querySelector("#p1").scrollIntoView()');
 
@@ -90,7 +92,8 @@ async function pick(folders, file) {
   assert.strictEqual(shell(`ls "/sdcard/Download/${HOME}/holiday__512x341" | wc -l`).trim(), '128');
   assert.match(shell(`ls "/sdcard/Pictures/${HOME}"`), /^holiday__512x341\.png/);
   const small = await pixels('c1');
-  await click('f2'); await pick([/^Pictures$/, new RegExp(HOME)], /holiday__512x341/); await idle();
+  await page(`document.getElementById('i2').textContent = ''`);
+  await click('f2'); await pick([/^Pictures$/, new RegExp(HOME)], /holiday__512x341/); await chosen(2, 'holiday');
   assert.strictEqual(await text('i2'), 'holiday__512x341.png');
   await expect(2, /ready/);
   await click('f3'); await until('the folder picker', () => screen().some(n => /documentsui/.test(n.app))); shot('folder-picker');

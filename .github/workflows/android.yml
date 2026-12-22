@@ -1,10 +1,15 @@
 name: Android app
 
-# Builds the Android app and tries it on emulators. The release build that it keeps is not signed, because the
-# signing key is never in this repository. See android/README.md.
+# Builds the Android app and tries it on emulators. On main, it also signs the app and adds it to the GitHub
+# release that the desktop apps make for the same version. The signing key is a secret of this repository, and
+# is never in its files. See android/README.md.
 on:
   push:
-    paths: [android/**, backend/lib/**, shared/**, frontend/cat.jpg, .github/workflows/android.yml]
+    paths: [android/**, backend/lib/**, shared/**, frontend/cat.jpg, frontend/password.js, package.json, .github/workflows/android.yml]
+  workflow_run:
+    workflows: [Desktop apps]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -12,21 +17,22 @@ permissions:
 
 concurrency:
   group: android-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 22 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - run: ./gradlew --no-daemon assembleDebug assembleRelease lintDebug
         working-directory: android
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: apk
           path: android/app/build/outputs/apk/*/*.apk
@@ -45,10 +51,10 @@ jobs:
           - { android: 15, api: 35 }
     name: try on Android ${{ matrix.android }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 22 }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: apk, path: apk }
       - name: Make a HEIC photo
         run: |
@@ -69,7 +75,27 @@ jobs:
           arch: x86_64
           profile: pixel_5
           disable-animations: true
-          script: node android/test/run.js apk/debug/app-debug.apk out
+          script: |
+            node android/test/run.js apk/debug/app-debug.apk out
+            bash android/test/release.sh apk/release/app-release-unsigned.apk out
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with: { name: "tried-on-android-${{ matrix.android }}", path: out }
+
+  publish:
+    needs: [build, try]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: apk, path: apk }
+      - name: Sign the app and add it to the release
+        env:
+          KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+        run: bash android/publish.sh apk/release/app-release-unsigned.apk
