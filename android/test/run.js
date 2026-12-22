@@ -62,6 +62,8 @@ async function tap(pattern) {
     if (!n && all.length && ++looks % 3 === 0) shell('input swipe 500 1700 500 900 400');       // it may be further down
     return n;
   }, 60);
+  // Android 12 reports no position for the button under a long list, so tap where it is: at the bottom.
+  if (!n.x && !n.y) { const [w, h] = shell('wm size').match(/\d+x\d+/)[0].split('x'); n.x = w / 2 | 0; n.y = h * .915 | 0; }
   shell(`input tap ${n.x} ${n.y}`); await sleep(1200);
 }
 // The picker starts wherever it was last, so go to a file by way of the menu: device, then folders.
@@ -81,8 +83,8 @@ async function pickFolder(name) {
   await tap(name);
   for (let i = 0; i < 6; i++) {
     await tap(/^use this folder$/i); await sleep(2000);
-    const all = screen(); if (all.some(n => /^allow$/i.test(n.text))) break;
-    shot('folder-again'); say('no question yet; the screen has', JSON.stringify(all.filter(n => n.text || n.about).map(n => [n.text || n.about, n.x, n.y])));
+    if (screen().some(n => /^allow$/i.test(n.text))) break;
+    shot('folder-again');
   }
   await tap(/^allow$/i);
 }
