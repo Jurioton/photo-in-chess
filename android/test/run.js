@@ -171,6 +171,18 @@ async function pickFolder(name) {
   await open(4); await sleep(500); shot('rebuilt');
   await click('s4'); await idle(); await expect(4, /^Saved in Pictures/);
 
+  say('Chess against Stockfish');
+  await open(5); await sleep(800); shot('play-levels');
+  for (const level of ['easy', 'medium', 'hard']) {
+    await page(`document.querySelector('.choice [value=${level}]').click()`); await click('play-start');
+    for (const [n, from, to] of [[2, 'e2', 'e3'], [4, 'a2', 'a3']]) {
+      for (const s of [from, to]) await page(`document.querySelector('[data-square=${s}]').click()`);
+      await until('Stockfish', () => page(`document.querySelectorAll('#play-moves span').length === ${n}`), 60);
+    }
+    say(level + ':', (await text('play-moves')).trim()); await sleep(500); if (level === 'hard') shot('play');
+    await click('play-new');
+  }
+
   say('Games made by the computer version, from a .zip');
   await click('z4'); await pick([/^Download$/, /^test$/], /from-computer/);
   await until('the password box', () => page(`document.getElementById('ask').open`));

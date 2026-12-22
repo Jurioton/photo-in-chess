@@ -36,7 +36,7 @@ window.phoneAnswer = (id, how, text) => {
   if (how === 'failed') a.no(new Error(text)); else a.yes(how === 'cancelled' ? null : text);
 };
 // The Back button. True if there was a dialog to close.
-window.phoneBack = () => { const open = $('ask').open; if (open) $('ask').close(''); return open; };
+window.phoneBack = () => { const open = $('ask').open; if (open) $('ask').close(''); return open || Play.back(); };
 const base64 = blob => new Promise((yes, no) => { const r = new FileReader(); r.onload = () => yes(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = no; r.readAsDataURL(blob); });
 
 // Files from a picked folder or a .zip, as [{ path, blob }].

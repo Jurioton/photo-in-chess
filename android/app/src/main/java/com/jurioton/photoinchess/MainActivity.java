@@ -104,7 +104,7 @@ public class MainActivity extends Activity {
 
         private String typeOf(String path) {
             return path.endsWith(".html") ? "text/html" : path.endsWith(".js") ? "text/javascript" : path.endsWith(".css") ? "text/css" : path.endsWith(".jpg") ? "image/jpeg"
-                : path.endsWith(".woff2") ? "font/woff2" : "application/octet-stream";
+                : path.endsWith(".woff2") ? "font/woff2" : path.endsWith(".wasm") ? "application/wasm" : path.endsWith(".txt") ? "text/plain" : "application/octet-stream";
         }
 
         @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
