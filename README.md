@@ -95,9 +95,9 @@ To work on the desktop app, run `npm install` and then `npm run desktop`. `npm r
 
 ## The four parts
 
-<img src="docs/app.jpg" alt="Part 3 of the app: the cat in coloured ASCII, one part enlarged, and the chess game made from it">
+<img src="docs/app.jpg" alt="Part 3 of the app: a chess board playing one of the games, beside its part of the photo and its moves">
 
-Each part of the page works by itself with its own file, or uses the result of the part before it. After making the games, click any part of the picture to see its ASCII and play through its game.
+Each part has its own screen. It works by itself with its own file, or uses the result of the part before it. After making the games, click any part of the picture to see its ASCII and watch its game.
 
 | Part | You give | You get |
 |---|---|---|
@@ -131,7 +131,7 @@ backend/server.js    the server and its addresses
 backend/parts.js     the four parts, from files to files
 backend/lib/         resizing, splitting, coloured ASCII, packing, the password and chess moves
 desktop/             the desktop app's window, its test and its icon
-shared/              chess rules, .zip files and the password strength library
+shared/              the look and its boards, chess rules, .zip files and the password strength library
 docs/                the pictures on this page
 ```
 

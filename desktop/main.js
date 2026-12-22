@@ -1,5 +1,5 @@
 // The desktop app: the same page and backend as the browser version, in a window of its own.
-const { app, BrowserWindow, Menu, dialog, shell, utilityProcess } = require('electron');
+const { app, BrowserWindow, Menu, dialog, nativeTheme, shell, utilityProcess } = require('electron');
 const fs = require('fs'), path = require('path');
 
 let win = null, address = null;
@@ -18,7 +18,7 @@ function startBackend() {
 }
 
 function openWindow() {
-  win = new BrowserWindow({ width: 1240, height: 860, minWidth: 380, minHeight: 480, title: 'Photo in Chess', icon: path.join(__dirname, 'icon.png'), webPreferences: { spellcheck: false } });
+  win = new BrowserWindow({ width: 1240, height: 860, minWidth: 380, minHeight: 480, title: 'Photo in Chess', backgroundColor: '#302d29', icon: path.join(__dirname, 'icon.png'), webPreferences: { spellcheck: false } });
   win.on('closed', () => { win = null; });
   // The window only ever shows the app's own page.
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -48,6 +48,7 @@ else {
   app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
   app.on('activate', () => { if (!win && address) openWindow(); });
   app.whenReady().then(async () => {
+    nativeTheme.themeSource = 'dark';
     makeMenu();
     address = await startBackend();
     openWindow();
