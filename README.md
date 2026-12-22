@@ -95,9 +95,9 @@ To work on the desktop app, run `npm install` and then `npm run desktop`. `npm r
 
 ## The four parts
 
-<img src="docs/app.jpg" alt="Part 3 of the app: the cat in coloured ASCII, one part enlarged, and the chess game made from it">
+<img src="docs/app.jpg" alt="Part 3 of the app: a chess board playing one of the games, beside its part of the photo and its moves">
 
-Each part of the page works by itself with its own file, or uses the result of the part before it. After making the games, click any part of the picture to see its ASCII and play through its game.
+Each part has its own screen. It works by itself with its own file, or uses the result of the part before it. After making the games, click any part of the picture to see its ASCII and watch its game.
 
 | Part | You give | You get |
 |---|---|---|
@@ -110,6 +110,16 @@ Part 3 saves the games in `Documents/Photo in Chess/<photo name>/`, or in `games
 
 > [!IMPORTANT]
 > A forgotten password can't be recovered, and without it the photo can't be rebuilt. Use a strong one: anyone who has the games can try passwords on their own computer for as long as they like. The page shows how strong your password is and can create a strong one for you. Save it somewhere safe.
+
+## Play chess
+
+The app also has a chess game, under **Play chess**. You play against [Stockfish](https://stockfishchess.org), and it works without the internet. You can take back moves.
+
+| Level | How it plays |
+|---|---|
+| **Easy** | Makes mistakes on purpose, so a beginner can win |
+| **Medium** | Stockfish's own setting for limited strength, at its lowest rating of 1320 |
+| **Hard** | Full strength, one second for each move |
 
 ## What the password protects
 
@@ -131,7 +141,8 @@ backend/server.js    the server and its addresses
 backend/parts.js     the four parts, from files to files
 backend/lib/         resizing, splitting, coloured ASCII, packing, the password and chess moves
 desktop/             the desktop app's window, its test and its icon
-shared/              chess rules, .zip files and the password strength library
+shared/              the look and its boards, the chess game, chess rules, .zip files and the password strength library
+shared/stockfish/    the Stockfish chess program, with a license of its own
 docs/                the pictures on this page
 ```
 
@@ -139,4 +150,4 @@ To use another port, set `PORT` before starting. On Mac or Linux: `PORT=4000 npm
 
 ## License
 
-[BSD 2-Clause](LICENSE)
+[BSD 2-Clause](LICENSE), except for the libraries and programs it includes. Stockfish, in [shared/stockfish](shared/stockfish), is a separate program under the GNU GPL version 3.
