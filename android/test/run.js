@@ -37,7 +37,7 @@ async function page(expression) {
   return d.result.result.value;
 }
 const click = what => page(`document.getElementById('${what}').click()`);
-const text = what => page(`document.getElementById('${what}').textContent`);
+const text = what => page(`document.getElementById('${what}')?.textContent || ''`);     // '' while the page is still loading
 const idle = seconds => until('the page to finish', () => page(`!document.body.classList.contains('busy')`), seconds);
 const pixels = async what => Buffer.from(await page(`(() => { const c = document.getElementById('${what}'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = ''; for (let i = 0; i < d.length; i += 4) s += String.fromCharCode(d[i], d[i + 1], d[i + 2]); return btoa(s); })()`), 'base64');
 // A picked file reaches the page a moment after the picker closes, and its name is shown when it has been read.
@@ -74,6 +74,16 @@ async function pick(folders, file) {
   await tap(file);
 }
 
+// The folder picker opens in the folder that the app saves to. A tap is lost if the list is still loading.
+async function pickFolder(name) {
+  await tap(name);
+  for (let i = 0; i < 6; i++) {
+    await tap(/^use this folder$/i); await sleep(2000);
+    if (screen().some(n => /^allow$/i.test(n.text))) break;
+  }
+  await tap(/^allow$/i);
+}
+
 (async () => {
   // Another photo, and a folder of games made by the computer version from it.
   const { w, h, px } = { w: 512, h: 512, px: Uint8Array.from({ length: 512 * 512 * 3 }, (_, i) => { const p = i / 3 | 0, x = p % 512, y = p >> 9; return [x / 2, y / 2, 128 + 100 * Math.sin(x / 30) * Math.cos(y / 40)][i % 3]; }) };
@@ -107,7 +117,7 @@ async function pick(folders, file) {
   assert.strictEqual(await text('i2'), 'holiday__512x341.png');
   await expect(2, /ready/);
   await click('f3'); await until('the folder picker', () => screen().some(n => /documentsui/.test(n.app))); shot('folder-picker');
-  await tap(/holiday__512x341/); await tap(/^use this folder$/i); await tap(/^allow$/i); await idle();
+  await pickFolder(/holiday__512x341/); await idle();
   await expect(3, /^128 parts loaded/);
 
   say('Part 3 at the usual setting');
@@ -141,7 +151,7 @@ async function pick(folders, file) {
   say('Part 4 in a fresh start of the app');
   shell(`am force-stop ${APP}`); shell(`am start -W -n ${APP}/.MainActivity`); await connect();
   await until('the sample photo', async () => /ready/.test(await text('m2')));
-  await click('f4'); await tap(/^holiday$/); await tap(/^use this folder$/i); await tap(/^allow$/i);
+  await click('f4'); await pickFolder(/^holiday$/);
   await until('the password box', () => page(`document.getElementById('ask').open`)); await sleep(1000); shot('password');
   await page(`document.getElementById('askpw').value = 'wrong one'`); await click('askok');
   await until('the wrong password', async () => /wrong/.test(await text('askm')));
