@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Photo in chess games</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Besley:wght@600;800&family=Work+Sans:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1012);--ink:light-dark(#2a1216,#f6e6d2);--dim:light-dark(#6d5054,#c4a9a0);--red:light-dark(#7c1d2c,#8e2637);--maple:light-dark(#f4dfbf,#38211f);--line:light-dark(#d9bfa0,#5b3a36);--go:light-dark(#1746c7,#8fb0ff);--goink:light-dark(#fff,#0d1633)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Work Sans",system-ui,sans-serif;overflow-x:clip}
+header,section{padding:clamp(24px,4vw,48px) max(16px,calc((100vw - 1160px)/2))}
+header{background:var(--red);color:#fff3e2}
+h1,h2{font-family:Besley,Georgia,serif;line-height:1.08;margin:0 0 10px}h1{font-size:clamp(32px,5vw,48px);font-weight:800}h2{font-size:28px;font-weight:600}
+p{margin:0 0 14px;max-width:62ch}header p{margin:0}
+section:nth-of-type(even){background:var(--maple)}
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,56px);align-items:start}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px;align-items:center}
+button,.pick,select{font:600 16px/1.2 "Work Sans",system-ui,sans-serif;min-height:44px;padding:10px 16px;border-radius:4px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center}
+button.go{background:var(--go);border-color:var(--go);color:var(--goink)}
+button:disabled{opacity:.45;cursor:default}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.pick:focus-within,button:focus-visible,select:focus-visible,canvas:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.busy .pick{opacity:.45;pointer-events:none}
+select option{color:#111;background:#fff}
+canvas{display:block;width:100%;height:auto;background:#000}
+#c3,#c4{background:repeating-conic-gradient(var(--red) 0 25%,#f4dfbf 0 50%) 0 0/25% 25%}
+.msg{min-height:1.55em}.msg.bad{color:light-dark(#a3001b,#ff9d9d);font-weight:600}
+.from{color:var(--dim);overflow-wrap:anywhere}
+progress{width:100%;height:10px;accent-color:var(--go);display:block;margin-bottom:12px}progress[hidden]{display:none}
+dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px}dt{font-size:14px;color:var(--dim)}dd{margin:0;font:600 24px/1.2 Besley,serif}
+#look{margin-top:28px;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px}
+#look[hidden],dl[hidden]{display:none}
+#look h3{margin:0 0 8px;font-size:18px}
+#moves{height:180px;overflow:auto;white-space:pre-wrap;font:14px/1.5 ui-monospace,monospace;margin:12px 0 0;border-top:1.5px solid var(--line);padding-top:10px}
+input[type=range]{width:100%;height:44px;accent-color:var(--go)}
+#board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;font-size:clamp(20px,3.4vw,38px);line-height:1;color:#1b0a0d}
+#board span{display:grid;place-items:center;background:#f4dfbf}#board .d{background:#b9606b}
+@media(max-width:760px){.two,#look{grid-template-columns:minmax(0,1fr)}#board{font-size:9vw}}
+</style></head><body>
+<header><h1>Photo in chess games</h1><p>A photo becomes a folder of 128 chess games, and the folder becomes the photo again. Your files stay on this computer.</p></header>
+
+<section id="p1"><div class="two"><div>
+<h2>Part 1: Resize</h2>
+<p>The longest side becomes 512 pixels and black fills the rest of the square. Smaller photos are not enlarged.</p>
+<div class="row"><label class="pick">Choose a photo<input type="file" id="f1" accept="image/*"></label><button id="s1" disabled>Save resized photo</button></div>
+<p class="from" id="i1"></p><p class="msg" id="m1" role="status"></p>
+</div><canvas id="c1" width="512" height="512" role="img" aria-label="The resized photo"></canvas></div></section>
+
+<section id="p2"><div class="two"><div>
+<h2>Part 2: Split</h2>
+<p>The square is cut into 128 numbered parts, each 64 by 32 pixels.</p>
+<div class="row"><label class="pick">Choose a resized photo<input type="file" id="f2" accept=".png"></label><button id="s2" disabled>Save the 128 parts</button></div>
+<p class="from" id="i2"></p><p class="msg" id="m2" role="status"></p>
+</div><canvas id="c2" width="1080" height="1110" role="img" aria-label="The photo cut into 128 parts"></canvas></div></section>
+
+<section id="p3"><div class="two"><div>
+<h2>Part 3: Make the games</h2>
+<p>Each part is drawn in coloured ASCII, and its characters and colours choose the moves of one legal chess game.</p>
+<div class="row"><label class="pick">Choose a parts folder<input type="file" id="f3" webkitdirectory></label><label class="pick">or its .zip<input type="file" id="z3" accept=".zip"></label></div>
+<div class="row"><label for="like">Likeness</label><select id="like"><option value=".9">90%</option><option value=".95" selected>95%</option><option value=".98">98%</option></select><button class="go" id="go3" disabled>Make 128 games</button><button id="s3" disabled>Download as .zip</button></div>
+<p class="from" id="i3"></p><progress id="b3" max="1" value="0" hidden></progress><p class="msg" id="m3" role="status"></p>
+<dl id="n3" hidden><div><dt>Likeness (SSIM)</dt><dd id="n3a"></dd></div><div><dt>Folder size</dt><dd id="n3b"></dd></div><div><dt>Typical game</dt><dd id="n3c"></dd></div></dl>
+</div><canvas id="c3" width="2048" height="2048" tabindex="0" role="img" aria-label="The photo in coloured ASCII. Click a part, or use the arrow keys, to see its game."></canvas></div>
+<div id="look" hidden><div><h3 id="lt"></h3><canvas id="cl" width="1280" height="640"></canvas><div id="moves" tabindex="0"></div></div>
+<div><h3 id="lm"></h3><div id="board" role="img" aria-label="Board position"></div><input type="range" id="ply" min="0" aria-label="Move"></div></div></section>
+
+<section id="p4"><div class="two"><div>
+<h2>Part 4: Retrieve the photo</h2>
+<p>Choose a games folder made in part 3. If a game is missing or damaged, its part is left blank and named here.</p>
+<div class="row"><label class="pick">Choose a games folder<input type="file" id="f4" webkitdirectory></label><label class="pick">or its .zip<input type="file" id="z4" accept=".zip"></label></div>
+<div class="row"><button class="go" id="go4" disabled>Rebuild photo</button><button id="s4" disabled>Save photo</button></div>
+<p class="from" id="i4"></p><progress id="b4" max="1" value="0" hidden></progress><p class="msg" id="m4" role="status"></p>
+</div><canvas id="c4" width="512" height="512" role="img" aria-label="The rebuilt photo"></canvas></div></section>
+
+<script src="chess.js"></script><script src="zip.js"></script>
+<script src="page.js"></script>
+</body></html>
