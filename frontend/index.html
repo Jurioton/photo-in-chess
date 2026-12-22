@@ -37,6 +37,10 @@ input[type=range]{width:100%;height:44px;accent-color:var(--go)}
 #board span{display:grid;place-items:center;background:#f4dfbf}#board .d{background:#b9606b}
 .field{display:grid;gap:4px;flex:1 1 200px;font-weight:600}
 .field input{font:16px/1.2 "Work Sans",system-ui,sans-serif;min-height:44px;width:100%;padding:10px 12px;border-radius:4px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink)}
+#strength[hidden],#pwsaid:empty{display:none}#strength p{margin:6px 0 14px}#pwsaid{font-weight:600}
+.bar{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;max-width:62ch}.bar i{height:8px;border-radius:2px;background:var(--line)}
+#strength{--on:light-dark(#b3261e,#ff8a80)}#strength[data-level="3"]{--on:light-dark(#8a5a00,#f2b84b)}#strength[data-level="4"]{--on:light-dark(#1b7a3d,#6fd08c)}
+[data-level] i:first-child,[data-level="2"] i:nth-child(-n+2),[data-level="3"] i:nth-child(-n+3),[data-level="4"] i{background:var(--on)}
 dialog{width:min(420px,calc(100vw - 32px));padding:24px;border:1.5px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:#1a1012b3}dialog .field{margin-bottom:16px}dialog .row{margin:0}
 @media(max-width:760px){.two,#look{grid-template-columns:minmax(0,1fr)}#board{font-size:9vw}}
@@ -61,8 +65,11 @@ dialog::backdrop{background:#1a1012b3}dialog .field{margin-bottom:16px}dialog .r
 <h2>Part 3: Make the games</h2>
 <p>Each part is drawn in coloured ASCII, and its characters and colours choose the moves of one legal chess game. Your password encrypts every part first.</p>
 <div class="row"><label class="pick">Choose a parts folder<input type="file" id="f3" webkitdirectory></label><label class="pick">or its .zip<input type="file" id="z3" accept=".zip"></label></div>
-<div class="row"><label class="field">Password<input type="password" id="pw" maxlength="200" autocomplete="new-password"></label><label class="field">Type it again<input type="password" id="pw2" maxlength="200" autocomplete="new-password"></label></div>
-<p class="from">At least 8 characters. Without it the photo can’t be rebuilt, and a forgotten password can’t be recovered.</p>
+<div class="row"><label class="field">Password<input type="password" id="pw" maxlength="200" autocomplete="new-password" autocapitalize="off" spellcheck="false"></label><label class="field">Type it again<input type="password" id="pw2" maxlength="200" autocomplete="new-password" autocapitalize="off" spellcheck="false"></label></div>
+<div id="strength" hidden><div class="bar"><i></i><i></i><i></i><i></i></div><p id="strengtht" role="status"></p></div>
+<div class="row"><button id="pwmake">Create a strong password</button><button id="pwshow">Show password</button><button id="pwcopy" disabled>Copy</button></div>
+<p id="pwsaid" role="status"></p>
+<p class="from">Use at least 8 characters, and save the password somewhere safe. Without it the photo can’t be rebuilt, and nobody can recover it for you.</p>
 <div class="row"><label for="like">Likeness</label><select id="like"><option value="size" selected>Best, about 98 to 99%</option><option value=".98">98%, smaller folder</option><option value=".95">95%, less than half the size</option><option value=".9">90%, smallest</option></select><button class="go" id="go3" disabled>Make 128 games</button><button id="s3" disabled>Download as .zip</button></div>
 <p class="from" id="i3"></p><progress id="b3" max="1" value="0" hidden></progress><p class="msg" id="m3" role="status"></p>
 <dl id="n3" hidden><div><dt>Likeness (SSIM)</dt><dd id="n3a"></dd></div><div><dt>Folder size</dt><dd id="n3b"></dd></div><div><dt>Typical game</dt><dd id="n3c"></dd></div></dl>
@@ -84,5 +91,6 @@ dialog::backdrop{background:#1a1012b3}dialog .field{margin-bottom:16px}dialog .r
 </dialog>
 
 <script src="chess.js"></script><script src="zip.js"></script>
+<script src="zxcvbn.js"></script><script src="password.js"></script>
 <script src="page.js"></script>
 </body></html>
