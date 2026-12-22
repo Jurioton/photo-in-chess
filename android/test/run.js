@@ -60,7 +60,11 @@ async function tap(pattern) {
   let looks = 0;
   const n = await until(`"${pattern}" on the screen`, () => {
     const all = screen(), n = all.find(n => n.app !== APP && (pattern.test(n.text) || pattern.test(n.about) && !/^Preview/.test(n.about)));
-    if (!n && all.length && ++looks % 3 === 0) shell('input swipe 500 1700 500 900 400');       // it may be further down
+    if (!n && all.length && ++looks % 3 === 0) {
+      // Android 15's picker can leave out the end of its grid of folders. The other view lists them afresh.
+      const view = looks % 6 === 3 && all.find(n => n.x && /^(List|Grid) view$/i.test(n.about));
+      shell(view ? `input tap ${view.x} ${view.y}` : 'input swipe 500 1700 500 900 400');       // or it is further down
+    }
     return n;
   }, 60);
   // Android 12 reports no position for the button under a long list, so tap where it is: at the bottom.
@@ -72,7 +76,7 @@ async function pick(folders, file) {
   await until('the picker', () => screen().some(n => /documentsui/.test(n.app)));
   for (let i = 0; i < 4; i++) {                     // the menu can close again while the pictures are still loading
     await tap(/^Show roots$/); await tap(/sdk_gphone|Android SDK|^Internal storage$/i); await sleep(2000);
-    if (screen().some(n => folders[0].test(n.text))) break;
+    if (screen().some(n => folders[0].test(n.text) || /^Alarms$/.test(n.text))) break;      // the device's folders
     shot('menu-again');
   }
   for (const f of folders) await tap(f);
