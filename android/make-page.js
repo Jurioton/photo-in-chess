@@ -5,7 +5,8 @@ const repo = path.join(__dirname, '..'), out = process.argv[2];
 fs.rmSync(out, { recursive: true, force: true });
 fs.cpSync(path.join(__dirname, 'page'), out, { recursive: true });
 for (const f of ['cat.jpg', 'password.js']) fs.copyFileSync(path.join(repo, 'frontend', f), path.join(out, f));
-for (const f of ['chess', 'zip', 'zxcvbn']) fs.copyFileSync(path.join(repo, 'shared', f + '.js'), path.join(out, f + '.js'));
+for (const f of ['chess.js', 'zip.js', 'zxcvbn.js', 'theme.js', 'theme.css', 'opponent.js', 'play.js', 'play.css', 'nunito.woff2', 'nunito-license.txt']) fs.copyFileSync(path.join(repo, 'shared', f), path.join(out, f));
+fs.cpSync(path.join(repo, 'shared/stockfish'), path.join(out, 'stockfish'), { recursive: true });
 for (const f of ['resize', 'split', 'odds', 'waveodds', 'waves', 'ascii', 'pack', 'moves', 'lock', 'games']) {
   let s = fs.readFileSync(path.join(repo, 'backend/lib', f + '.js'), 'utf8');
   s = s.replace(/^const \{[^}]*\} = require\([^)]*\);\n/gm, '').replace(/\n+module\.exports = [^;]*;\n*$/, '\n');

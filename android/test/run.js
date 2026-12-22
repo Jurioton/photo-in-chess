@@ -38,6 +38,7 @@ async function page(expression) {
   if (d.error || d.result.exceptionDetails) throw new Error(JSON.stringify(d.error || d.result.exceptionDetails));
   return d.result.result.value;
 }
+const open = n => page(`document.querySelector('.tab[data-go="${n}"]').click()`);          // the screen of one part
 const click = what => page(`document.getElementById('${what}').click()`);
 const text = what => page(`document.getElementById('${what}')?.textContent || ''`);     // '' while the page is still loading
 const idle = seconds => until('the page to finish', () => page(`!document.body.classList.contains('busy')`), seconds);
@@ -66,14 +67,25 @@ async function tap(pattern) {
   if (!n.x && !n.y) { const [w, h] = shell('wm size').match(/\d+x\d+/)[0].split('x'); n.x = w / 2 | 0; n.y = h * .915 | 0; }
   shell(`input tap ${n.x} ${n.y}`); await sleep(1200);
 }
+// Android 15's picker can leave the last folders on the screen out of what it reports. Their place follows from
+// the first three, because the grid has two columns in the order of the names.
+async function tapUnlisted(folder) {
+  const all = screen(), names = shell('ls -p /sdcard').split('\n').filter(f => f.endsWith('/')).map(f => f.slice(0, -1));
+  const [a, b, c] = names.slice(0, 3).map(f => all.find(n => n.text === f)), i = names.findIndex(f => folder.test(f));
+  if (i < 0 || all.some(n => folder.test(n.text)) || !a || !b || !c || a.y !== b.y || a.x !== c.x) return false;
+  say('not reported by the picker:', names[i]);
+  shell(`input tap ${i % 2 ? b.x : a.x} ${a.y + (i >> 1) * (c.y - a.y)}`); await sleep(1200);
+  return true;
+}
 // The picker starts wherever it was last, so go to a file by way of the menu: device, then folders.
 async function pick(folders, file) {
   await until('the picker', () => screen().some(n => /documentsui/.test(n.app)));
   for (let i = 0; i < 4; i++) {                     // the menu can close again while the pictures are still loading
     await tap(/^Show roots$/); await tap(/sdk_gphone|Android SDK|^Internal storage$/i); await sleep(2000);
-    if (screen().some(n => folders[0].test(n.text))) break;
+    if (screen().some(n => folders[0].test(n.text) || /^Alarms$/.test(n.text))) break;      // the device's folders
     shot('menu-again');
   }
+  if (await tapUnlisted(folders[0])) folders = folders.slice(1);
   for (const f of folders) await tap(f);
   await tap(file);
   for (let i = 0; i < 4 && screen().some(n => /documentsui/.test(n.app) && file.test(n.text)); i++) await tap(file);
@@ -110,7 +122,6 @@ async function pickFolder(name) {
   say('A HEIC photo from the phone');
   await click('f1'); await sleep(2000); shot('picker'); await pick([/^Download$/, /^test$/], /holiday/); await chosen(1, 'holiday');
   await expect(1, /^1200 × 800 is now 512 × 341/); shot('heic');
-  await page('document.querySelector("#p1").scrollIntoView()');
 
   say('Parts 1 and 2: save, then choose what was saved');
   await click('s1'); await idle(); await expect(1, /^Saved in Pictures/);
@@ -128,10 +139,10 @@ async function pickFolder(name) {
 
   say('Part 3 at the usual setting');
   await click('pwmake'); assert.match(await text('strengtht'), /^Strong/); await click('pwcopy'); await sleep(1000);
-  await page('document.querySelector("#pw").scrollIntoView()'); await sleep(500); shot('password-help');
+  await open(3); await page('document.querySelector("#pw").scrollIntoView()'); await sleep(500); shot('password-help');
   assert.match(await text('pwsaid'), /^Copied/);
   await page(`document.getElementById('pw').value = document.getElementById('pw2').value = '${PASSWORD}'`);
-  let t = Date.now(); await click('go3'); await sleep(3000); await page('document.querySelector("#p3").scrollIntoView()'); shot('making');
+  let t = Date.now(); await click('go3'); await sleep(3000); shot('making');
   shell('input keyevent HOME'); await sleep(5000); shell(`am start -n ${APP}/.MainActivity`);     // another app for a moment
   await idle(900); say('took', (Date.now() - t) / 1000, 's;', await text('n3a'), await text('n3b')); await expect(3, /^128 games are ready/); shot('games');
   await page('document.querySelector("#look").scrollIntoView()'); await sleep(500); shot('board');
@@ -168,15 +179,30 @@ async function pickFolder(name) {
   await page(`document.getElementById('askpw').value = '${PASSWORD}'`); await click('askok'); await idle(300); await expect(4, /^All 128 games were read/);
   const phone = await pixels('c4');
   assert(back.px.every((v, i) => v === phone[i]), 'the phone and the computer rebuilt different photos');
-  await page('document.querySelector("#p4").scrollIntoView()'); await sleep(500); shot('rebuilt');
+  await open(4); await sleep(500); shot('rebuilt');
   await click('s4'); await idle(); await expect(4, /^Saved in Pictures/);
+
+  say('Chess against Stockfish');
+  await open(5); await sleep(800); shot('play-levels');
+  for (const level of ['easy', 'medium', 'hard']) {
+    await page(`document.querySelector('.choice [value=${level}]').click()`); await click('play-start');
+    for (const [n, from, to] of [[2, 'e2', 'e3'], [4, 'a2', 'a3']]) {
+      for (const s of [from, to]) await page(`document.querySelector('[data-square=${s}]').click()`);
+      await until('Stockfish', () => page(`document.querySelectorAll('#play-moves span').length === ${n}`), 60);
+    }
+    say(level + ':', (await text('play-moves')).trim()); await sleep(500); if (level === 'hard') shot('play');
+    await click('play-new');
+  }
 
   say('Games made by the computer version, from a .zip');
   await click('z4'); await pick([/^Download$/, /^test$/], /from-computer/);
   await until('the password box', () => page(`document.getElementById('ask').open`));
   await page(`document.getElementById('askpw').value = '${PASSWORD}'`); await click('askok'); await idle(300); await expect(4, /^All 128 games were read/);
   const wave = await pixels('c4'); assert.strictEqual(wave.length, px.length); assert(error(px, wave) < 8);
-})().then(() => say('Everything passed.'), e => { console.error(e); try { shot('failed'); } catch { } process.exitCode = 1; })
+})().then(() => say('Everything passed.'), e => {
+  console.error(e); process.exitCode = 1;
+  try { shot('failed'); say('in front:', shell('dumpsys window | grep -E "mCurrentFocus|mFocusedApp"').trim(), '\n  on the screen:', JSON.stringify(screen().filter(n => n.text || n.about).map(n => [n.app, n.text || n.about]))); } catch { }
+})
   .finally(() => {
     finished = true; socket?.close();
     const log = adb('logcat', '-d').toString(); fs.writeFileSync(path.join(out, 'log.txt'), log);
