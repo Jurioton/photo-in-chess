@@ -75,6 +75,7 @@ jobs:
           arch: x86_64
           profile: pixel_5
           disable-animations: true
+          ram-size: 4096M
           script: |
             node android/test/run.js apk/debug/app-debug.apk out
             bash android/test/release.sh apk/release/app-release-unsigned.apk out

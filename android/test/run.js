@@ -22,16 +22,18 @@ async function until(what, test, seconds = 30) {
 }
 
 // ---- The page ----
-let socket, calls, id = 0;
+let socket, calls, id = 0, finished = false;
 async function connect() {
   const pid = await until('the app', () => { try { return shell(`pidof ${APP}`).trim(); } catch { return ''; } });
   adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${pid}`);
   const page = await until('the page', async () => { try { return (await (await fetch('http://127.0.0.1:9333/json')).json()).find(t => t.url.includes('index.html')); } catch { return null; } });
   socket = new WebSocket(page.webSocketDebuggerUrl.replace(/ws:\/\/[^/]*/, 'ws://127.0.0.1:9333')); calls = new Map();
   await new Promise((yes, no) => { socket.onopen = yes; socket.onerror = no; });
+  const own = socket; own.onclose = () => { if (own !== socket || finished) return; for (const answer of calls.values()) answer({ error: 'The page closed.' }); };
   socket.onmessage = m => { const d = JSON.parse(m.data); calls.get(d.id)?.(d); calls.delete(d.id); };
 }
 async function page(expression) {
+  if (socket.readyState !== WebSocket.OPEN) throw new Error('The page closed.');
   const d = await new Promise(r => { calls.set(++id, r); socket.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true, userGesture: true } })); });
   if (d.error || d.result.exceptionDetails) throw new Error(JSON.stringify(d.error || d.result.exceptionDetails));
   return d.result.result.value;
@@ -79,7 +81,8 @@ async function pickFolder(name) {
   await tap(name);
   for (let i = 0; i < 6; i++) {
     await tap(/^use this folder$/i); await sleep(2000);
-    if (screen().some(n => /^allow$/i.test(n.text))) break;
+    const all = screen(); if (all.some(n => /^allow$/i.test(n.text))) break;
+    shot('folder-again'); say('no question yet; the screen has', JSON.stringify(all.filter(n => n.text || n.about).map(n => [n.text || n.about, n.x, n.y])));
   }
   await tap(/^allow$/i);
 }
@@ -171,4 +174,8 @@ async function pickFolder(name) {
   await page(`document.getElementById('askpw').value = '${PASSWORD}'`); await click('askok'); await idle(300); await expect(4, /^All 128 games were read/);
   const wave = await pixels('c4'); assert.strictEqual(wave.length, px.length); assert(error(px, wave) < 8);
 })().then(() => say('Everything passed.'), e => { console.error(e); try { shot('failed'); } catch { } process.exitCode = 1; })
-  .finally(() => { try { fs.writeFileSync(path.join(out, 'log.txt'), adb('logcat', '-d')); } catch { } socket?.close(); });
+  .finally(() => {
+    finished = true; socket?.close();
+    const log = adb('logcat', '-d').toString(); fs.writeFileSync(path.join(out, 'log.txt'), log);
+    if (process.exitCode) console.log(log.split('\n').filter(l => /photoinchess|AndroidRuntime|FATAL|lowmemorykiller|chromium/.test(l)).slice(-60).join('\n'));
+  });

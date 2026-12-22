@@ -8,5 +8,6 @@ keytool -genkeypair -keystore "$dir/key" -storepass testing -alias test -keyalg 
 adb uninstall $app; adb install "$dir/app.apk"
 adb shell am start -W -n $app/.MainActivity; sleep 12
 adb exec-out screencap -p > "$2/release-build.png"
-adb shell uiautomator dump /sdcard/screen.xml; adb shell cat /sdcard/screen.xml > "$dir/screen.xml"
+adb shell uiautomator dump /sdcard/screen.xml || true     # it can report being stopped after it has finished
+adb shell cat /sdcard/screen.xml > "$dir/screen.xml"
 grep -q '451 × 300 is now 451 × 300' "$dir/screen.xml" && echo 'The release build works.'
