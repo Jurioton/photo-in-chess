@@ -8,9 +8,9 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.r
 // Set `live` to true once the files are in the latest GitHub release.
 const RELEASE = 'https://github.com/Jurioton/photo-in-chess/releases/latest/download/';
 const APPS = [
-  { id: 'windows', name: 'Windows', piece: 4, needs: 'Windows 10 or 11, 64-bit', live: false, files: [['Download', 'Photo-in-Chess-Windows.exe']] },
-  { id: 'mac', name: 'Mac', piece: 3, needs: 'Apple silicon means M1 or later', live: false, files: [['Apple silicon', 'Photo-in-Chess-Mac-arm64.dmg'], ['Intel', 'Photo-in-Chess-Mac-x64.dmg']] },
-  { id: 'linux', name: 'Linux', piece: 2, needs: '.deb for Ubuntu, Debian and Mint, AppImage for others', live: false, files: [['Get the .deb', 'Photo-in-Chess-Linux.deb'], ['Get the AppImage', 'Photo-in-Chess-Linux.AppImage']] },
+  { id: 'windows', name: 'Windows', piece: 4, needs: 'Windows 10 or 11, 64-bit. 129\u00a0MB', live: true, files: [['Download', 'Photo-in-Chess-Windows.exe']] },
+  { id: 'mac', name: 'Mac', piece: 3, needs: 'macOS 13 or newer. Apple silicon means M1 or later. 129 to 137\u00a0MB', live: true, files: [['Apple silicon', 'Photo-in-Chess-Mac-arm64.dmg'], ['Intel', 'Photo-in-Chess-Mac-x64.dmg']] },
+  { id: 'linux', name: 'Linux', piece: 2, needs: '.deb for Ubuntu, Debian and Mint, AppImage for others. 116 to 134\u00a0MB', live: true, files: [['Get the .deb', 'Photo-in-Chess-Linux.deb'], ['Get the AppImage', 'Photo-in-Chess-Linux.AppImage']] },
   { id: 'android', name: 'Android', piece: 1, needs: 'An .apk for phones and tablets', live: false, files: [['Download', 'Photo-in-Chess-Android.apk']] },
 ];
 const ua = navigator.userAgent;
@@ -20,7 +20,8 @@ $('#apps').innerHTML = APPS.map(a => `<article class="app${a.id === mine ? ' min
   <h3>${a.name}</h3><p>${a.needs}</p>
   <div class="get">${a.live ? a.files.map(([t, f]) => `<a class="btn" href="${RELEASE + f}" aria-label="${t} for ${a.name}">${t}</a>`).join('') : '<span class="soon">Coming soon</span>'}</div></article>`).join('');
 const ready = APPS.filter(a => a.live).length;
-$('#ready').textContent = ready === APPS.length ? 'Free for all four systems. No account needed.' : ready ? 'Free, with no account needed. The remaining apps are on their way.' : 'The apps are being finished now. Each download appears here as soon as it is ready.';
+$('#ready').textContent = ready === APPS.length ? 'Free for all four systems. No account needed.' : ready ? `Free, with no account needed. ${APPS.filter(a => !a.live).map(a => a.name).join(' and ')} is on its way.` : 'The apps are being finished now. Each download appears here as soon as it is ready.';
+if (APPS.some(a => a.id === mine && !a.live)) $('#get small').textContent = 'Coming soon for your device';
 const my = APPS.find(a => a.id === mine && a.live);
 if (my) {
   $('#get b').textContent = 'Download for ' + my.name;
