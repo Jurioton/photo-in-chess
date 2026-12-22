@@ -60,16 +60,22 @@ async function tap(pattern) {
   let looks = 0;
   const n = await until(`"${pattern}" on the screen`, () => {
     const all = screen(), n = all.find(n => n.app !== APP && (pattern.test(n.text) || pattern.test(n.about) && !/^Preview/.test(n.about)));
-    if (!n && all.length && ++looks % 3 === 0) {
-      // Android 15's picker can leave out the end of its grid of folders. The other view lists them afresh.
-      const view = looks % 6 === 3 && all.find(n => n.x && /^(List|Grid) view$/i.test(n.about));
-      shell(view ? `input tap ${view.x} ${view.y}` : 'input swipe 500 1700 500 900 400');       // or it is further down
-    }
+    if (!n && all.length && ++looks % 3 === 0) shell('input swipe 500 1700 500 900 400');       // it may be further down
     return n;
   }, 60);
   // Android 12 reports no position for the button under a long list, so tap where it is: at the bottom.
   if (!n.x && !n.y) { const [w, h] = shell('wm size').match(/\d+x\d+/)[0].split('x'); n.x = w / 2 | 0; n.y = h * .915 | 0; }
   shell(`input tap ${n.x} ${n.y}`); await sleep(1200);
+}
+// Android 15's picker can leave the last folders on the screen out of what it reports. Their place follows from
+// the first three, because the grid has two columns in the order of the names.
+async function tapUnlisted(folder) {
+  const all = screen(), names = shell('ls -p /sdcard').split('\n').filter(f => f.endsWith('/')).map(f => f.slice(0, -1));
+  const [a, b, c] = names.slice(0, 3).map(f => all.find(n => n.text === f)), i = names.findIndex(f => folder.test(f));
+  if (i < 0 || all.some(n => folder.test(n.text)) || !a || !b || !c || a.y !== b.y || a.x !== c.x) return false;
+  say('not reported by the picker:', names[i]);
+  shell(`input tap ${i % 2 ? b.x : a.x} ${a.y + (i >> 1) * (c.y - a.y)}`); await sleep(1200);
+  return true;
 }
 // The picker starts wherever it was last, so go to a file by way of the menu: device, then folders.
 async function pick(folders, file) {
@@ -79,6 +85,7 @@ async function pick(folders, file) {
     if (screen().some(n => folders[0].test(n.text) || /^Alarms$/.test(n.text))) break;      // the device's folders
     shot('menu-again');
   }
+  if (await tapUnlisted(folders[0])) folders = folders.slice(1);
   for (const f of folders) await tap(f);
   await tap(file);
   for (let i = 0; i < 4 && screen().some(n => /documentsui/.test(n.app) && file.test(n.text)); i++) await tap(file);
