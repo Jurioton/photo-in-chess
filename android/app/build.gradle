@@ -28,6 +28,7 @@ def page = tasks.register('page', Exec) {
     inputs.dir rootProject.file('page')
     inputs.dir rootProject.file('../backend/lib')
     inputs.dir rootProject.file('../shared')
+    inputs.files rootProject.file('../frontend/cat.jpg'), rootProject.file('../frontend/password.js')
     inputs.file rootProject.file('make-page.js')
     outputs.dir out
     commandLine 'node', rootProject.file('make-page.js').path, out.get().asFile.path

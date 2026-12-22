@@ -101,6 +101,9 @@ async function pick(folders, file) {
   await expect(3, /^128 parts loaded/);
 
   say('Part 3 at the usual setting');
+  await click('pwmake'); assert.match(await text('strengtht'), /^Strong/); await click('pwcopy'); await sleep(1000);
+  await page('document.querySelector("#pw").scrollIntoView()'); await sleep(500); shot('password-help');
+  assert.match(await text('pwsaid'), /^Copied/);
   await page(`document.getElementById('pw').value = document.getElementById('pw2').value = '${PASSWORD}'`);
   let t = Date.now(); await click('go3'); await sleep(3000); await page('document.querySelector("#p3").scrollIntoView()'); shot('making');
   shell('input keyevent HOME'); await sleep(5000); shell(`am start -n ${APP}/.MainActivity`);     // another app for a moment

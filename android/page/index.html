@@ -8,8 +8,8 @@
 @font-face{font-family:"Besley";font-weight:800;src:url(fonts/besley-latin-800-normal.woff2)}
 @font-face{font-family:"Work Sans";font-weight:400;src:url(fonts/work-sans-latin-400-normal.woff2)}
 @font-face{font-family:"Work Sans";font-weight:600;src:url(fonts/work-sans-latin-600-normal.woff2)}
-:root{color-scheme:light dark;--bg:#fff;--ink:#2a1216;--dim:#6d5054;--red:#7c1d2c;--maple:#f4dfbf;--line:#d9bfa0;--go:#1746c7;--goink:#fff;--bad:#a3001b}
-@media(prefers-color-scheme:dark){:root{--bg:#1a1012;--ink:#f6e6d2;--dim:#c4a9a0;--red:#8e2637;--maple:#38211f;--line:#5b3a36;--go:#8fb0ff;--goink:#0d1633;--bad:#ff9d9d}}
+:root{color-scheme:light dark;--bg:#fff;--ink:#2a1216;--dim:#6d5054;--red:#7c1d2c;--maple:#f4dfbf;--line:#d9bfa0;--go:#1746c7;--goink:#fff;--on1:#b3261e;--on3:#8a5a00;--on4:#1b7a3d;--bad:#a3001b}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1012;--ink:#f6e6d2;--dim:#c4a9a0;--red:#8e2637;--maple:#38211f;--line:#5b3a36;--go:#8fb0ff;--goink:#0d1633;--on1:#ff8a80;--on3:#f2b84b;--on4:#6fd08c;--bad:#ff9d9d}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Work Sans",system-ui,sans-serif;overflow-x:clip}
 header,section{padding:clamp(24px,4vw,48px) max(16px,calc((100vw - 1160px)/2))}
@@ -41,6 +41,10 @@ input[type=range]{width:100%;height:44px;accent-color:var(--go)}
 #board span{display:grid;place-items:center;background:#f4dfbf}#board .d{background:#b9606b}
 .field{display:grid;gap:4px;flex:1 1 200px;font-weight:600}
 .field input{font:16px/1.2 "Work Sans",system-ui,sans-serif;min-height:44px;width:100%;padding:10px 12px;border-radius:4px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink)}
+#strength[hidden],#pwsaid:empty{display:none}#strength p{margin:6px 0 14px}#pwsaid{font-weight:600}
+.bar{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;max-width:62ch}.bar i{height:8px;border-radius:2px;background:var(--line)}
+#strength{--on:var(--on1)}#strength[data-level="3"]{--on:var(--on3)}#strength[data-level="4"]{--on:var(--on4)}
+[data-level] i:first-child,[data-level="2"] i:nth-child(-n+2),[data-level="3"] i:nth-child(-n+3),[data-level="4"] i{background:var(--on)}
 dialog{width:min(420px,calc(100vw - 32px));padding:24px;border:1.5px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:#1a1012b3}dialog .field{margin-bottom:16px}dialog .row{margin:0}
 @media(max-width:760px){.two,#look{grid-template-columns:minmax(0,1fr)}#board{font-size:9vw}}
@@ -65,8 +69,11 @@ dialog::backdrop{background:#1a1012b3}dialog .field{margin-bottom:16px}dialog .r
 <h2>Part 3: Make the games</h2>
 <p>Each part is drawn in coloured ASCII, and its characters and colours choose the moves of one legal chess game. Your password encrypts every part first.</p>
 <div class="row"><button id="f3">Choose a parts folder</button><label class="pick">or its .zip<input type="file" id="z3" accept=".zip"></label></div>
-<div class="row"><label class="field">Password<input type="password" id="pw" maxlength="200" autocomplete="new-password"></label><label class="field">Type it again<input type="password" id="pw2" maxlength="200" autocomplete="new-password"></label></div>
-<p class="from">At least 8 characters. Without it the photo can’t be rebuilt, and a forgotten password can’t be recovered.</p>
+<div class="row"><label class="field">Password<input type="password" id="pw" maxlength="200" autocomplete="new-password" autocapitalize="off" spellcheck="false"></label><label class="field">Type it again<input type="password" id="pw2" maxlength="200" autocomplete="new-password" autocapitalize="off" spellcheck="false"></label></div>
+<div id="strength" hidden><div class="bar"><i></i><i></i><i></i><i></i></div><p id="strengtht" role="status"></p></div>
+<div class="row"><button id="pwmake">Create a strong password</button><button id="pwshow">Show password</button><button id="pwcopy" disabled>Copy</button></div>
+<p id="pwsaid" role="status"></p>
+<p class="from">Use at least 8 characters, and save the password somewhere safe. Without it the photo can’t be rebuilt, and nobody can recover it for you.</p>
 <div class="row"><label for="like">Likeness</label><select id="like"><option value="size" selected>Best, about 98 to 99%</option><option value=".98">98%, smaller folder</option><option value=".95">95%, less than half the size</option><option value=".9">90%, smallest</option></select><button class="go" id="go3" disabled>Make 128 games</button></div>
 <div class="row"><button id="s3" disabled>Save games folder</button><button id="h3" disabled>Share as .zip</button></div>
 <p class="from" id="i3"></p><progress id="b3" max="1" value="0" hidden></progress><p class="msg" id="m3" role="status"></p>
@@ -89,5 +96,6 @@ dialog::backdrop{background:#1a1012b3}dialog .field{margin-bottom:16px}dialog .r
 </dialog>
 
 <script src="resize.js"></script><script src="split.js"></script><script src="chess.js"></script><script src="odds.js"></script><script src="waveodds.js"></script><script src="waves.js"></script><script src="ascii.js"></script><script src="pack.js"></script><script src="moves.js"></script><script src="lock.js"></script><script src="games.js"></script><script src="zip.js"></script>
+<script src="zxcvbn.js"></script><script src="password.js"></script>
 <script src="page.js"></script>
 </body></html>

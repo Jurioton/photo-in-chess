@@ -18,7 +18,7 @@ test/          tries the whole app on a phone or an emulator
 publish.sh     signs the app and adds it to the GitHub release
 ```
 
-A change in `backend/lib` or `shared` reaches this app at its next build. A change in `frontend` has to be made in `page/` too.
+A change in `backend/lib`, `shared` or `frontend/password.js` reaches this app at its next build. A change in the rest of `frontend` has to be made in `page/` too.
 
 ## Build it
 
