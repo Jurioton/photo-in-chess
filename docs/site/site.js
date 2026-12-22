@@ -8,9 +8,9 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.r
 // Set `live` to true once the files are in the latest GitHub release.
 const RELEASE = 'https://github.com/Jurioton/photo-in-chess/releases/latest/download/';
 const APPS = [
-  { id: 'windows', name: 'Windows', piece: 4, needs: 'Windows 10 or 11, 64-bit. 129\u00a0MB', live: true, files: [['Download', 'Photo-in-Chess-Windows.exe']] },
-  { id: 'mac', name: 'Mac', piece: 3, needs: 'macOS 13 or newer. Apple silicon means M1 or later. 129 to 137\u00a0MB', live: true, files: [['Apple silicon', 'Photo-in-Chess-Mac-arm64.dmg'], ['Intel', 'Photo-in-Chess-Mac-x64.dmg']] },
-  { id: 'linux', name: 'Linux', piece: 2, needs: '.deb for Ubuntu, Debian and Mint, AppImage for others. 116 to 134\u00a0MB', live: true, files: [['Get the .deb', 'Photo-in-Chess-Linux.deb'], ['Get the AppImage', 'Photo-in-Chess-Linux.AppImage']] },
+  { id: 'windows', name: 'Windows', piece: 4, needs: 'Windows 10 or 11, 64-bit. 130\u00a0MB', live: true, files: [['Download', 'Photo-in-Chess-Windows.exe']] },
+  { id: 'mac', name: 'Mac', piece: 3, needs: 'macOS 13 or newer. Apple silicon means M1 or later. 130 to 138\u00a0MB', live: true, files: [['Apple silicon', 'Photo-in-Chess-Mac-arm64.dmg'], ['Intel', 'Photo-in-Chess-Mac-x64.dmg']] },
+  { id: 'linux', name: 'Linux', piece: 2, needs: '.deb for Ubuntu, Debian and Mint, AppImage for others. 117 to 136\u00a0MB', live: true, files: [['Get the .deb', 'Photo-in-Chess-Linux.deb'], ['Get the AppImage', 'Photo-in-Chess-Linux.AppImage']] },
   { id: 'android', name: 'Android', piece: 1, needs: 'An .apk for phones and tablets', live: false, files: [['Download', 'Photo-in-Chess-Android.apk']] },
 ];
 const ua = navigator.userAgent;
@@ -252,6 +252,20 @@ function watchOn(dt) {
   const upTo = Math.min(moves.length, Math.ceil(moves.length * (time / LASTS) ** 3 + time / 450));
   if (upTo !== done || done === moves.length) showGame(upTo);
 }
+
+// ---------- The app's screens ----------
+const looks = $$('#looks button'), shots = $$('#shots img');
+let look = 0, turnAt = 0;
+function showLook(n) {
+  look = n; turnAt = Date.now() + 6000;
+  looks.forEach((b, i) => i === n ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
+  shots.forEach((s, i) => { s.classList.toggle('on', i === n); s.setAttribute('aria-hidden', i !== n); });
+}
+let chosen = false;                               // once someone picks a screen, it stays
+looks.forEach((b, i) => b.onclick = () => { chosen = true; showLook(i); });
+showLook(0);
+setInterval(() => { if (playing && !chosen && shown.has('shots') && Date.now() > turnAt) showLook((look + 1) % 3); }, 500);
+watch.observe($('#shots'));
 
 // ---------- Losing games ----------
 // Rows 3 to 12 of the 16, the ones that show the photo.
