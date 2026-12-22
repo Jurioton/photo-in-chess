@@ -27,6 +27,8 @@ jobs:
         with: { node-version: 24 }
       - run: npm ci
       - run: npm run dist
+        env:
+          CSC_FOR_PULL_REQUEST: true      # Mac apps get a signature without a certificate; no secret is used
       - name: Install and test (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
