@@ -1,0 +1,79 @@
+# Builds the desktop apps on Windows, Mac and Linux, and tests each one the way people get it: installed.
+# On main, a new version number in package.json is published as a new release.
+name: Desktop apps
+on:
+  pull_request:
+    paths: [backend/**, frontend/**, shared/**, desktop/**, package*.json, .github/workflows/desktop.yml]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: windows }
+          - { os: macos-26, name: mac-arm64 }
+          - { os: macos-26-intel, name: mac-x64 }
+          - { os: ubuntu-24.04, name: linux }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npm run dist
+        env:
+          CSC_FOR_PULL_REQUEST: true      # Mac apps get a signature without a certificate; no secret is used
+      - name: Install and test (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process dist\Photo-in-Chess-Windows.exe -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Photo in Chess.exe' | Select-Object -First 1
+          node desktop/test.js $exe.FullName
+          exit $LASTEXITCODE
+      - name: Install and test (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir /tmp/disk && hdiutil attach dist/*.dmg -mountpoint /tmp/disk -nobrowse
+          cp -R "/tmp/disk/Photo in Chess.app" /Applications/
+          codesign --verify --deep --strict "/Applications/Photo in Chess.app"
+          node desktop/test.js "/Applications/Photo in Chess.app/Contents/MacOS/Photo in Chess"
+      - name: Install and test (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y xvfb ./dist/Photo-in-Chess-Linux.deb
+          xvfb-run -a node desktop/test.js "/opt/Photo in Chess/photo-in-chess"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: |
+            dist/*.exe
+            dist/*.dmg
+            dist/*.deb
+            dist/*.AppImage
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { path: files, merge-multiple: true }
+      - name: Publish, unless this version is already out
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          if gh release view "$tag" >/dev/null 2>&1; then echo "$tag is already published."; exit 0; fi
+          gh release create "$tag" files/* --target "$GITHUB_SHA" --title "Photo in Chess ${tag#v}" --notes-file desktop/release-notes.md
