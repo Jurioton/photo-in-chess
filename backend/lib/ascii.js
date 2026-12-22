@@ -40,12 +40,12 @@ function fromPlanes([G, R, B], step) {
   }
   return rgb;
 }
-function onePerPixel(w, h, planes, step) {
-  const rgb = fromPlanes(planes, step);
+function pixelChars(w, h, rgb) {
   let chars = '';
   for (let i = 0; i < rgb.length; i += 3) chars += charFor(rgb[i], rgb[i + 1], rgb[i + 2]);
-  return { per: 1, step, w, h, cw: w, ch: h, chars, rgb, planes };
+  return { per: 1, w, h, cw: w, ch: h, chars, rgb };
 }
+const onePerPixel = (w, h, planes, step) => ({ ...pixelChars(w, h, fromPlanes(planes, step)), step, planes });
 
 function toAscii(w, h, px, per, step = 1) {
   if (per === 1) return onePerPixel(w, h, toPlanes(px, step), step);
@@ -79,4 +79,4 @@ function toPixels({ per, w, h, cw, chars, rgb }) {
   return px;
 }
 
-module.exports = { toAscii, toPixels, onePerPixel, fromPlanes, shapeOf, FLAT, SHAPES };
+module.exports = { toAscii, toPixels, onePerPixel, pixelChars, fromPlanes, shapeOf, FLAT, SHAPES };

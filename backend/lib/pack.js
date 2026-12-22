@@ -2,15 +2,19 @@
 // Each colour is predicted from its neighbours and only the error is stored,
 // through an adaptive binary range coder. With 4 pixels per character the
 // characters are stored too; with 1 the character follows from the colour.
+// Colours can also be stored as waves, which takes less space in most photos: see waves.js.
 const { PART_W, PART_H } = require('./split');
 const { ODDS } = require('./odds');
-const { onePerPixel, fromPlanes, shapeOf, FLAT, SHAPES } = require('./ascii');
+const { walkWaves } = require('./waves');
+const { onePerPixel, pixelChars, fromPlanes, shapeOf, FLAT, SHAPES } = require('./ascii');
 
+const learn = (bit, p, i) => { if (bit) p[i] += (65536 - p[i]) >> 5; else p[i] -= p[i] >> 5; };
 class BitOut {
-  constructor() { this.lo = 0; this.hi = 0xffffffff; this.out = []; }
-  put(bit, p, i) {                             // returns the bit, as BitIn does
-    const mid = this.lo + Math.floor((this.hi - this.lo) / 65536) * p[i];
-    if (bit) { this.hi = mid; p[i] += (65536 - p[i]) >> 5; } else { this.lo = mid + 1; p[i] -= p[i] >> 5; }
+  constructor() { this.lo = 0; this.hi = 0xffffffff; this.out = []; this.writing = true; }
+  put(bit, p, i) { bit = this.code(bit, p[i]); learn(bit, p, i); return bit; }
+  code(bit, odds) {                            // odds of a 1, out of 65536; returns the bit, as BitIn does
+    const mid = this.lo + Math.floor((this.hi - this.lo) / 65536) * odds;
+    if (bit) this.hi = mid; else this.lo = mid + 1;
     while (((this.lo ^ this.hi) >>> 24) === 0) {
       this.out.push(this.hi >>> 24);
       this.lo = (this.lo << 8) >>> 0; this.hi = ((this.hi << 8) | 255) >>> 0;
@@ -20,11 +24,12 @@ class BitOut {
   end() { this.out.push(this.hi >>> 24); return this.out; }   // missing bytes are read back as 0
 }
 class BitIn {
-  constructor(src) { this.src = src; this.at = 0; this.lo = 0; this.hi = 0xffffffff; this.x = 0; for (let i = 0; i < 4; i++) this.next(); }
+  constructor(src) { this.src = src; this.at = 0; this.lo = 0; this.hi = 0xffffffff; this.x = 0; this.writing = false; for (let i = 0; i < 4; i++) this.next(); }
   next() { this.x = ((this.x << 8) | (this.src[this.at++] ?? 0)) >>> 0; }
-  put(_, p, i) {
-    const mid = this.lo + Math.floor((this.hi - this.lo) / 65536) * p[i], bit = this.x <= mid ? 1 : 0;
-    if (bit) { this.hi = mid; p[i] += (65536 - p[i]) >> 5; } else { this.lo = mid + 1; p[i] -= p[i] >> 5; }
+  put(_, p, i) { const bit = this.code(_, p[i]); learn(bit, p, i); return bit; }
+  code(_, odds) {
+    const mid = this.lo + Math.floor((this.hi - this.lo) / 65536) * odds, bit = this.x <= mid ? 1 : 0;
+    if (bit) this.hi = mid; else this.lo = mid + 1;
     while (((this.lo ^ this.hi) >>> 24) === 0) {
       this.lo = (this.lo << 8) >>> 0; this.hi = ((this.hi << 8) | 255) >>> 0; this.next();
     }
@@ -105,13 +110,25 @@ const checksum = bytes => { let c = 0xffff; for (const b of bytes) { c ^= b << 8
 const HEAD = [1, 5, 9, 9, 7];                     // bits for: 4 pixels per character?, step, width, height, part
 const number = (coder, bits, v) => { let out = 0; for (let j = bits - 1; j >= 0; j--) out = out * 2 + coder.put(v >> j & 1, [32768], 0); return out; };
 
+// Waves are marked as one character per pixel with step 2, which plain colours never use.
+const WAVES = 2;
+const head = (c, four, step, w, h, part) => [four, step - 1, w - 1, h - 1, part].forEach((v, i) => number(c, HEAD[i], v));
+const seal = c => { const bytes = c.end(), sum = checksum(bytes); return Uint8Array.from([...bytes, sum >> 8, sum & 255]); };
+
 function packPart(ascii, part, w, h) {            // part is 0..127, w x h the photo's size in the square
   const c = new BitOut(), odds = startOdds();
-  [ascii.per === 4 ? 1 : 0, ascii.step - 1, w - 1, h - 1, part].forEach((v, i) => number(c, HEAD[i], v));
+  head(c, ascii.per === 4 ? 1 : 0, ascii.step, w, h, part);
   walk(c, ascii.cw, ascii.ch, ascii.planes, true, odds.colour);
   if (ascii.per === 4) walkChars(c, ascii.cw, ascii.ch, ascii.chars, true, odds.gap, odds.mask);
-  const bytes = c.end(), sum = checksum(bytes);
-  return Uint8Array.from([...bytes, sum >> 8, sum & 255]);
+  return seal(c);
+}
+// Here the colours change a little on the way, so it returns the ASCII too. `planes` come from wavePlanes()
+// in waves.js, `steps` has a number from stepFor() for each block.
+function packWaves(planes, steps, part, w, h) {
+  const c = new BitOut();
+  head(c, 0, WAVES, w, h, part);
+  const drawn = walkWaves(c, planes, steps);
+  return { ascii: pixelChars(PART_W, PART_H, drawn.rgb), steps: drawn.steps, bytes: seal(c) };
 }
 function checkSum(all) {                          // throws if the checksum at the end does not fit
   if (all.length < 6 || checksum(all.subarray(0, -2)) !== all[all.length - 2] * 256 + all[all.length - 1]) throw new Error('The moves were changed or cut short.');
@@ -120,6 +137,10 @@ function unpackPart(all) {
   checkSum(all);
   const bytes = all.subarray(0, -2);
   const c = new BitIn(bytes), odds = startOdds(), [four, s, w, h, part] = HEAD.map(b => number(c, b, 0));
+  if (!four && s + 1 === WAVES) {
+    const drawn = walkWaves(c);
+    return { ascii: pixelChars(PART_W, PART_H, drawn.rgb), steps: drawn.steps, part, w: w + 1, h: h + 1 };
+  }
   const step = s + 1, side = four ? 2 : 1, cw = PART_W / side, ch = PART_H / side;
   const planes = [0, 1, 2].map(() => new Uint8Array(cw * ch));
   walk(c, cw, ch, planes, false, odds.colour);
@@ -129,4 +150,4 @@ function unpackPart(all) {
   return { ascii, part, w: w + 1, h: h + 1 };
 }
 
-module.exports = { packPart, unpackPart, checksum, checkSum };
+module.exports = { packPart, packWaves, unpackPart, checksum, checkSum };

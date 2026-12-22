@@ -2,10 +2,10 @@
 const { cropSquare } = require('./resize');
 const { PARTS, COLS, PART_W, PART_H, joinParts } = require('./split');
 const { toAscii, toPixels } = require('./ascii');
-const { packPart, unpackPart, checkSum } = require('./pack');
+const { packPart, packWaves, unpackPart, checkSum } = require('./pack');
+const { wavePlanes, stepFor, smoothEdges } = require('./waves');
 const { toGame, fromGame } = require('./moves');
-const { checkPassword, lockParts, isLocked, saltOf, unlockParts, shuffled } = require('./lock');
-
+const { checkPassword, makeLock, isLocked, saltOf, unlockParts, shuffled, LOCK } = require('./lock');
 
 // Structural similarity (SSIM), 1 = identical: the mean over red, green and blue, in 7x7 windows. Only
 // the photo is scored, never the black border. Returns the total and window count for each part.
@@ -36,41 +36,90 @@ function likeness(w, h, a, b) {                   // a and b are 512x512
   return { sum, count, score: sum.reduce((s, v) => s + v, 0) / count.reduce((s, v) => s + v, 0) };
 }
 
-// The ways a part can be drawn: [pixels per character, colour step]. Smooth parts do well with one
-// character per 4 pixels and coarse colours; detailed parts need one per pixel or finer colours.
-const WAYS = [[4, 1], [4, 2], [4, 3], [4, 4], [4, 6], [4, 8], [4, 11], [4, 15], [4, 20], [4, 27], [4, 32],
-  [1, 1], [1, 3], [1, 5], [1, 7], [1, 9], [1, 12], [1, 16], [1, 21], [1, 27], [1, 32]];
+// How calm the photo is around each 8x8 block: 1 / (2 x variance + 58.5), as in SSIM. An error of the same
+// size costs that much more likeness in a calm place than in a busy one. Returns [part][block].
+function calmness(w, h, px) {
+  const x0 = (512 - w) >> 1, y0 = (512 - h) >> 1, S = w + 1, sum = new Float64Array(64 * 64), count = new Float64Array(64 * 64);
+  for (let c = 0; c < 3; c++) {
+    const one = new Float64Array(S * (h + 1)), two = new Float64Array(S * (h + 1));
+    for (let y = 0; y < h; y++) for (let x = 0, a = 0, b = 0; x < w; x++) {
+      const v = px[3 * ((y0 + y) * 512 + x0 + x) + c], o = (y + 1) * S + x + 1;
+      one[o] = one[o - S] + (a += v); two[o] = two[o - S] + (b += v * v);
+    }
+    for (let y = 0; y + 7 <= h; y++) for (let x = 0; x + 7 <= w; x++) {
+      const i = y * S + x, j = i + 7 * S, m = t => (t[j + 7] - t[j] - t[i + 7] + t[i]) / 49, mean = m(one);
+      const calm = 1 / (2 * Math.max(0, m(two) - mean * mean) + 58.5);
+      for (const cy of [0, 3, 6]) for (const cx of [0, 3, 6]) { const at = (y0 + y + cy >> 3) * 64 + (x0 + x + cx >> 3); sum[at] += calm; count[at]++; }
+    }
+  }
+  return Array.from({ length: PARTS }, (_, i) => Array.from({ length: 32 }, (_, b) => {
+    const at = ((i >> 3) * 4 + (b >> 3)) * 64 + (i & 7) * 8 + (b & 7);
+    return count[at] > 50 ? sum[at] / count[at] : 1 / 4000;       // the black border needs no care
+  }));
+}
 
-// Draw all parts so that the whole photo scores at least `target` with as few bytes as possible.
-// Every part is tried every way; then one exchange rate between bytes and likeness is applied to all.
-function* drawParts(parts, w, h, target) {
-  const square = joinParts(parts), tries = [];
-  for (const [per, step] of WAYS) {
+// The ways a part can be drawn. Plain: [pixels per character, colour step]. These are best for text and
+// drawings. Waves: how coarse, from almost exact to rough. These are best for photos.
+const PLAIN = [[4, 1], [4, 2], [4, 3], [4, 4], [4, 6], [4, 8], [4, 11], [4, 15], [4, 20], [4, 27], [4, 32],
+  [1, 1], [1, 3], [1, 5], [1, 7], [1, 9], [1, 12], [1, 16], [1, 21], [1, 27], [1, 32]];
+const COARSE = [.7, 1, 1.4, 2, 2.8, 4, 5.6, 8, 12, 18, 30];
+
+// Letters in a game that stores n bytes: [n, with move numbers, without], measured on random bytes.
+// LONGEST is about the most that one game can hold: later on there are too few pieces left to choose from.
+const LONGEST = 2800, NUMBERED = 1, BARE = 2;
+const LETTERS = [[50, 487, 328], [100, 1011, 679], [200, 2199, 1418], [300, 3380, 2150], [500, 5742, 3615], [700, 8200, 5143],
+  [1000, 11914, 7453], [1250, 15102, 9341], [1600, 19958, 12150], [2000, 26699, 16024], [2500, 39442, 23275], [3000, 47540, 27911]];
+const lettersFor = (n, col) => {
+  const j = Math.max(1, LETTERS.findIndex(l => l[0] >= n)), [a, b] = [LETTERS[j - 1], LETTERS[j]];
+  return a[col] + (b[col] - a[col]) * (n - a[0]) / (b[0] - a[0]);
+};
+
+// Draw all parts, either with a likeness of at least `goal` in as little space as possible, or, if `goal` is
+// 'size', as well as possible in the usual space. The usual space is what the first version of this app
+// needed for 95%: plain ASCII only, and move numbers in the games.
+// Every part is tried every way; then one exchange rate between space and likeness is applied to all.
+function* drawParts(parts, w, h, goal) {
+  const square = joinParts(parts), calm = calmness(w, h, square), planes = parts.map(wavePlanes), tries = [];
+  const paint = list => smoothEdges(joinParts(list.map(d => toPixels(d.ascii))), list.map(d => d.steps));
+  for (const way of [...PLAIN, ...COARSE]) {
     const drawn = [];
     for (let i = 0; i < PARTS; i++) {
-      const ascii = toAscii(PART_W, PART_H, parts[i], per, step);
-      drawn.push({ ascii, bytes: packPart(ascii, i, w, h), px: toPixels(ascii) });
-      if (i % 16 === 15) yield (tries.length + (i + 1) / PARTS) / WAYS.length;
+      if (Array.isArray(way)) { const ascii = toAscii(PART_W, PART_H, parts[i], ...way); drawn.push({ ascii, bytes: packPart(ascii, i, w, h) }); }
+      else drawn.push(packWaves(planes[i], calm[i].map(c => stepFor(way, c)), i, w, h));
+      if (i % 16 === 15) yield (tries.length + (i + 1) / PARTS) / (PLAIN.length + COARSE.length);
     }
-    const { sum } = likeness(w, h, square, joinParts(drawn.map(d => d.px)));
-    drawn.forEach((d, i) => { d.good = sum[i]; });
+    const { sum } = likeness(w, h, square, paint(drawn));
+    drawn.forEach((d, i) => { d.good = sum[i]; d.size = d.bytes.length + LOCK; });
     tries.push(drawn);
   }
-  const pick = rate => parts.map((_, i) => tries.reduce((best, t) => {
-    const cost = t[i].bytes.length - rate * t[i].good; return !best || cost < best.cost ? { ...t[i], cost } : best;
-  }, null));
-  let lo = 0, hi = 1, best = null;
-  const score = p => likeness(w, h, square, joinParts(p.map(d => d.px))).score;
-  for (;;) { best = pick(hi); if (score(best) >= target || hi > 1e6) break; hi *= 4; }
-  for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2, p = pick(mid); if (score(p) >= target) { best = p; hi = mid; } else lo = mid; }
-  return { drawn: best, score: score(best) };
+  const fits = d => d.size <= LONGEST, space = (list, col) => list.reduce((s, d) => s + lettersFor(d.size, col), 0);
+  const score = list => likeness(w, h, square, paint(list)).score;
+  // The cheapest choice that is good enough, and the best one before that.
+  function search(ways, col, enough) {
+    const pick = rate => parts.map((_, i) => {
+      let best = null, least = Infinity;
+      for (const t of ways) { const d = t[i], cost = lettersFor(d.size, col) - rate * d.good; if (fits(d) && cost < least) { best = d; least = cost; } }
+      return best;
+    });
+    let lo = 0, hi = 4, under = pick(0), over;
+    for (;;) { over = pick(hi); if (enough(over) || hi > 1e7) break; lo = hi; under = over; hi *= 4; }
+    for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2, list = pick(mid); if (enough(list)) { over = list; hi = mid; } else { under = list; lo = mid; } }
+    return { under, over };
+  }
+  let drawn;
+  if (goal === 'size') {
+    const first = search(tries.slice(0, PLAIN.length), NUMBERED, list => score(list) >= .95).over;
+    const usual = space(first, NUMBERED) * .985;  // a little less, because the length of a game varies
+    drawn = search(tries, BARE, list => space(list, BARE) > usual).under;
+  } else drawn = search(tries, BARE, list => score(list) >= goal).over;
+  return { drawn, score: score(drawn) };
 }
 
 // The headers say nothing about the photo: no name, no size and no place in the picture.
 function pgn(sans, number) {
   const lines = []; let line = '';
   const word = t => { if (line.length + t.length + 1 > 80) { lines.push(line); line = t; } else line += (line ? ' ' : '') + t; };
-  sans.forEach((s, k) => { if (k % 2 === 0) word(k / 2 + 1 + '.'); word(s); });
+  sans.forEach(word);                             // no move numbers: they are optional, and a third of the file
   word('*'); lines.push(line);                    // '*' marks a game without a result
   const tags = { Event: '?', Site: '?', Date: '????.??.??', Round: number + 1, White: '?', Black: '?', Result: '*' };
   return Object.entries(tags).map(([k, v]) => `[${k} "${v}"]\n`).join('') + '\n' + lines.join('\n') + '\n';
@@ -89,20 +138,22 @@ function* scaled(gen, from, to) {                 // the same work, with its pro
 // Part 3 as a whole. `run` carries out a generator in slices. Returns one entry per part, in the order of
 // the parts, and what was measured. The file numbers are shuffled, because the length of a game shows how
 // much detail its part has: in order, the lengths alone would draw a rough outline of the photo.
-async function partsToGames(parts, w, h, password, target, run) {
+async function partsToGames(parts, w, h, password, goal, run) {
   checkPassword(password);
-  const { drawn, score } = await run(scaled(drawParts(parts, w, h, target), 0, .8));
-  const locked = await lockParts(drawn.map(d => d.bytes), password), numbers = shuffled(PARTS);
-  return run((function* () {
-    const files = [], moves = [];
-    for (let i = 0; i < PARTS; i++) {
-      const sans = toGame(locked[i]);
-      moves.push(Math.ceil(sans.length / 2));
-      files.push({ name: fileName(numbers[i]), text: pgn(sans, numbers[i]) });
-      yield .8 + .2 * (i + 1) / PARTS;
-    }
-    return { files, moves, score, ascii: drawn.map(d => d.ascii) };
-  })());
+  const { drawn, score } = await run(scaled(drawParts(parts, w, h, goal), 0, .8));
+  const lock = await makeLock(password), numbers = shuffled(PARTS), games = Array(PARTS).fill(null);
+  // Now and then a game with a lot to store loses its pieces too early. Locking the part again gives other moves.
+  for (let round = 0; games.includes(null); round++) {
+    if (round === 20) throw new Error('A part has too much detail for one game.');
+    const todo = games.flatMap((g, i) => g ? [] : [i]), locked = await lock(todo.map(i => drawn[i].bytes));
+    await run((function* () {
+      for (const [k, i] of todo.entries()) { games[i] = toGame(locked[k]); yield 1 - .2 * (todo.length - k - 1) / PARTS; }
+    })());
+  }
+  return {
+    files: games.map((sans, i) => ({ name: fileName(numbers[i]), text: pgn(sans, numbers[i]) })),
+    moves: games.map(sans => Math.ceil(sans.length / 2)), score, ascii: drawn.map(d => d.ascii),
+  };
 }
 // The games in the order of their file names, so that a saved folder does not give away the order of the parts.
 const byName = files => [...files].sort((a, b) => a.name < b.name ? -1 : 1);
@@ -149,16 +200,16 @@ async function gamesToPhoto(files, password, run) {
   if (!found.length) throw new Error('No part of a photo could be read from these files.');
   const votes = {}; for (const f of found) votes[[f.w, f.h]] = (votes[[f.w, f.h]] || 0) + 1;
   const [w, h] = Object.keys(votes).sort((a, b) => votes[b] - votes[a])[0].split(',').map(Number);
-  const parts = Array(PARTS).fill(null);
+  const parts = Array(PARTS).fill(null), steps = Array(PARTS).fill(null);
   for (const f of found) {
     if (f.w !== w || f.h !== h) { bad(f, 'It belongs to a different photo.'); continue; }
-    parts[f.part] = toPixels(f.ascii);
+    parts[f.part] = toPixels(f.ascii); steps[f.part] = f.steps;
   }
   const missing = parts.flatMap((p, i) => p ? [] : [i]);
   // Names of the games that are not there. A locked game's name does not tell its part, so there the names are compared.
   const names = new Set(files.map(f => f.name.toLowerCase())), gone = Array.from({ length: PARTS }, (_, i) => fileName(i)).filter(n => !names.has(n));
   const lost = !sealed ? missing.map(fileName) : gone.length <= missing.length ? gone : [];
-  return { w, h, px: cropSquare({ w, h, px: joinParts(parts) }), missing, lost, damaged, sealed };
+  return { w, h, px: cropSquare({ w, h, px: smoothEdges(joinParts(parts), steps) }), missing, lost, damaged, sealed };
 }
 
-module.exports = { partsToGames, gamesToPhoto, byName, checkPassword };
+module.exports = { calmness, partsToGames, gamesToPhoto, byName, checkPassword };

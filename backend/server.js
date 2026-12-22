@@ -1,7 +1,7 @@
 // The backend. It serves the frontend and offers each part at its own address:
 //   POST /api/resize?name=cat.jpg            photo           -> 512x512 PNG
 //   POST /api/split?name=cat__512x341.png    512x512 PNG     -> .zip with 128 PNG parts
-//   POST /api/games?target=0.95              .zip of parts   -> { job }
+//   POST /api/games?goal=size                .zip of parts   -> { job }   (or a likeness, goal=0.95)
 //   POST /api/retrieve                       .zip of games   -> { job }
 // The last two take the password in the X-Password header, URI-encoded, so it never shows up in an address.
 //   GET  /api/jobs/<job>                     { progress } while working, then { result } or { error }
@@ -59,9 +59,9 @@ async function handle(req, res) {
     case '/api/resize': return sendFile(res, 'image/png', await parts.resize(body, name));
     case '/api/split': return sendFile(res, 'application/zip', await parts.split(body, name));
     case '/api/games': {
-      const t = Number(url.searchParams.get('target') || .95);
-      if (!(t >= .5 && t <= .99)) throw new Error('The likeness must be between 0.5 and 0.99.');
-      return json(res, 202, { job: startJob(p => parts.makeGames(body, password, t, p)) });
+      const asked = url.searchParams.get('goal') || 'size', goal = asked === 'size' ? asked : Number(asked);
+      if (goal !== 'size' && !(goal >= .5 && goal <= .99)) throw new Error('The likeness must be between 0.5 and 0.99.');
+      return json(res, 202, { job: startJob(p => parts.makeGames(body, password, goal, p)) });
     }
     case '/api/retrieve': return json(res, 202, { job: startJob(p => parts.retrieve(body, password, p)) });
     default: return json(res, 404, { error: 'Not found.' });
