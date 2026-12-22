@@ -9,8 +9,8 @@ const makeCanvas = (w, h) => Object.assign(document.createElement('canvas'), { w
 const bytesOf = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
 
 // --- Talking to the backend.
-async function send(path, body) {
-  let res; try { res = await fetch('/api/' + path, body && { method: 'POST', body }); } catch { throw new Error('The server is not answering. Is it still running?'); }
+async function send(path, body, password = '') {
+  let res; try { res = await fetch('/api/' + path, body && { method: 'POST', body, headers: { 'X-Password': encodeURIComponent(password) } }); } catch { throw new Error('The server is not answering. Is it still running?'); }
   if (!res.ok) throw new Error((await res.json()).error);
   return res;
 }
@@ -18,10 +18,10 @@ async function sendForFile(path, body) {          // -> { name, blob, ... }
   const res = await send(path, body);
   return { ...JSON.parse(decodeURIComponent(res.headers.get('X-File'))), blob: await res.blob() };
 }
-async function sendForJob(path, body, bar) {
+async function sendForJob(path, body, password, bar) {
   bar.hidden = false; bar.value = 0;
   try {
-    const { job } = await (await send(path, body)).json();
+    const { job } = await (await send(path, body, password)).json();
     for (;;) {
       const s = await (await send('jobs/' + job)).json();
       if (s.error) throw new Error(s.error);
@@ -107,18 +107,25 @@ function showGame(i) {
 }
 function showBoard() {
   const n = +$('ply').value, b = positions[n];
-  $('lm').textContent = `Game ${chosen + 1} after ${n} of ${positions.length - 1} half-moves`;
+  $('lm').textContent = `${state.games.files[chosen].name} after ${n} of ${positions.length - 1} half-moves`;
   $('board').innerHTML = Array.from({ length: 64 }, (_, k) => { const s = (7 - (k >> 3)) * 8 + k % 8, p = b[s]; return `<span class="${(s >> 3) + s & 1 ? '' : 'd'}">${p ? (p > 0 ? '♙♘♗♖♕♔' : '♟♞♝♜♛♚')[Math.abs(p) - 1] + '\ufe0e' : ''}</span>`; }).join('');
 }
 $('ply').oninput = showBoard;
 $('c3').onclick = e => { if (!state.games) return; const r = $('c3').getBoundingClientRect(); showGame(Math.min(15, Math.floor((e.clientY - r.top) / r.height * 16)) * 8 + Math.min(7, Math.floor((e.clientX - r.left) / r.width * 8))); };
 $('c3').onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -8, ArrowDown: 8 }[e.key]; if (!d || !state.games) return; e.preventDefault(); if (chosen + d >= 0 && chosen + d < PARTS) showGame(chosen + d); };
 
+function newPassword() {
+  const p = $('pw').value;
+  if ([...p].length < 8) throw new Error('Enter a password with at least 8 characters.');
+  if (p !== $('pw2').value) throw new Error('The two passwords are not the same.');
+  return p;
+}
 $('go3').onclick = guard(3, async () => {
+  const password = newPassword();
   say(3, 'Making the games. This takes about 10 to 30 seconds.');
-  const g = state.games = await sendForJob('games?target=' + $('like').value, state.parts.blob, $('b3'));
+  const g = state.games = await sendForJob('games?target=' + $('like').value, state.parts.blob, password, $('b3'));
   g.ascii.forEach(a => { a.rgb = bytesOf(a.rgb); });
-  g.zip = makeZip(g.files.map(f => ({ name: `${g.title}/${f.name}`, bytes: new TextEncoder().encode(f.text) })));
+  g.zip = makeZip([...g.files].sort((a, b) => a.name < b.name ? -1 : 1).map(f => ({ name: `${g.title}/${f.name}`, bytes: new TextEncoder().encode(f.text) })));
   art = makeCanvas(2048, 2048); g.ascii.forEach((a, i) => drawAscii(art.getContext('2d'), a, i % 8 * 256, (i >> 3) * 128, 256, 128));
   const size = g.files.reduce((s, f) => s + f.text.length, 0), sorted = [...g.moves].sort((a, b) => a - b);
   $('n3a').textContent = (Math.floor(g.score * 1000) / 10).toFixed(1) + '%'; $('n3b').textContent = Math.round(size / 1000) + ' KB'; $('n3c').textContent = sorted[64] + ' moves'; $('n3').hidden = false;
@@ -129,18 +136,35 @@ $('go3').onclick = guard(3, async () => {
 $('s3').onclick = () => save(state.games.title + '.zip', state.games.zip);
 
 // --- Part 4
+// Asks for the password in a dialog. Gives null if it is cancelled.
+function askPassword(wrong) {
+  $('askm').textContent = wrong ? 'That password is wrong. Try again.' : 'These games are locked. Enter the password they were made with.';
+  $('askm').classList.toggle('bad', wrong); $('askpw').value = ''; $('ask').returnValue = '';
+  $('ask').showModal(); $('askpw').focus();
+  return new Promise(done => { $('ask').onclose = () => { const p = $('askpw').value; $('askpw').value = ''; done($('ask').returnValue === 'ok' ? p : null); }; });
+}
+$('askok').onclick = () => $('ask').close('ok');
+$('askno').onclick = () => $('ask').close('');
+$('askpw').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('ask').close('ok'); } };
 async function rebuild() {
-  say(4, 'Reading the games.');
-  const r = await sendForJob('retrieve', state.folder.blob, $('b4')), c = $('c4');
+  let r, password = '';
+  for (;;) {
+    say(4, 'Reading the games.');
+    r = await sendForJob('retrieve', state.folder.blob, password, $('b4'));
+    if (!r.locked) break;
+    say(4, ''); password = await askPassword(r.locked === 'wrong');
+    if (password === null) return say(4, 'The photo is still locked. Choose Rebuild photo to enter the password.');
+  }
+  const c = $('c4');
   r.blob = new Blob([bytesOf(r.png)], { type: 'image/png' }); state.photo = r;
   c.width = r.w; c.height = r.h;
   const x = c.getContext('2d'), ox = 512 - r.w >> 1, oy = 512 - r.h >> 1;
   x.drawImage(await createImageBitmap(r.blob), 0, 0);
   x.font = '600 16px sans-serif'; x.textAlign = 'center';
-  for (const n of r.missing) { const X = (n - 1) % 8 * 64 - ox, Y = (n - 1 >> 3) * 32 - oy; x.fillStyle = '#7c1d2c'; x.fillRect(X, Y, 64, 32); x.fillStyle = '#fff'; x.fillText(n, X + 32, Y + 22); }
+  for (const n of r.missing) { const X = (n - 1) % 8 * 64 - ox, Y = (n - 1 >> 3) * 32 - oy; x.fillStyle = '#7c1d2c'; x.fillRect(X, Y, 64, 32); if (!r.sealed) { x.fillStyle = '#fff'; x.fillText(n, X + 32, Y + 22); } }
   if (!r.missing.length && !r.damaged.length) return say(4, `All 128 games were read. The photo is ${r.w} × ${r.h}.`);
-  const lost = r.missing.map(n => String(n).padStart(3, '0') + '.pgn'), hurt = r.damaged.map(d => `${d.name} (${d.why})`);
-  say(4, [lost.length && `No usable game for: ${lost.join(', ')}.`, hurt.length && `Files that could not be used: ${hurt.join(' ')}`].filter(Boolean).join(' '), true);
+  const hurt = r.damaged.map(d => `${d.name} (${d.why})`);
+  say(4, [r.missing.length && `${r.missing.length} of 128 parts are blank.`, r.lost.length && `No usable game for: ${r.lost.join(', ')}.`, hurt.length && `Files that could not be used: ${hurt.join(' ')}`].filter(Boolean).join(' '), true);
 }
 $('f4').onchange = $('z4').onchange = guard(4, async el => { state.folder = await pack(el, '.pgn'); state.photo = null; from(4, state.folder.name); await rebuild(); });
 $('go4').onclick = guard(4, rebuild);

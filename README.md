@@ -2,7 +2,7 @@
 
 # ♞ Photo in chess games
 
-**Turn a photo into 128 legal chess games, then turn the games back into the photo.**
+**Lock a photo inside 128 legal chess games, then turn the games back into the photo with your password.**
 
 [![License: BSD 2-Clause](https://img.shields.io/badge/license-BSD_2--Clause-7c1d2c)](LICENSE)
 [![Node.js 20.9 or newer](https://img.shields.io/badge/Node.js-20.9_or_newer-1746c7)](https://nodejs.org)
@@ -15,18 +15,18 @@
 
 </div>
 
-The photo is stored in the moves themselves. Each game is a normal `.pgn` file, and the app needs nothing but the games to rebuild the picture. Everything runs on your own computer, and your photos stay there.
+The photo is stored in the moves themselves. Each game is a normal `.pgn` file, and the app needs only the games and your password to rebuild the picture. Everything runs on your own computer, and your photos stay there.
 
 ## How it works
 
 | 1. Resize | 2. Split | 3. Coloured ASCII | 4. Chess |
 |:---:|:---:|:---:|:---:|
 | <img src="docs/step-1-resize.jpg" alt="The cat photo"> | <img src="docs/step-2-split.png" alt="The cat photo cut into a grid of parts"> | <img src="docs/step-3-ascii.jpg" alt="The cat's eye drawn with coloured letters and symbols"> | <img src="docs/step-4-chess.png" alt="A chess position beside the first ten moves of the game 060.pgn"> |
-| The longest side becomes 512 pixels, inside a square. | The square is cut into 128 numbered parts. | Each part is drawn with coloured characters. | The characters and colours choose the moves of one game. |
+| The longest side becomes 512 pixels, inside a square. | The square is cut into 128 numbered parts. | Each part is drawn with coloured characters. | The characters and colours are encrypted with your password, then choose the moves of one game. |
 
-At every turn, the app lists the moves it can play and uses the next bit of the picture to pick one. To get the photo back, it replays each game and works out which choice was made at every move.
+At every turn, the app lists the moves it can play and uses the next bit of the encrypted picture to pick one. To get the photo back, it replays each game and works out which choice was made at every move.
 
-The moves follow the rules of chess, but they are chosen by the picture, so don't expect good chess.
+The moves follow the rules of chess, but they are chosen by the encrypted picture, so don't expect good chess.
 
 ## Results
 
@@ -34,13 +34,13 @@ The moves follow the rules of chess, but they are chosen by the picture, so don'
 |:---:|:---:|:---:|
 | <img src="docs/photo-before.png" alt="The resized cat photo"> | <img src="docs/photo-after.png" alt="The cat photo rebuilt from the games, almost the same"> | <img src="docs/photo-lost-games.png" alt="The rebuilt cat photo with five black rectangles"> |
 
-Every game stands alone. If one is lost or damaged, only its own part goes blank, and the app tells you which game it was.
+Every game stands alone. If one is lost or damaged, only its own part goes blank, and the app tells you which game it was. (Games that were renamed are counted instead.)
 
 | At the standard 95% setting | Sample cat photo | All photos tested |
 |---|---:|---:|
 | Likeness to the resized photo ([SSIM](https://en.wikipedia.org/wiki/Structural_similarity_index_measure)) | 95.0% | 95% |
-| Size of the 128 games | 360 KB | 360 KB to 1.2 MB |
-| Typical length of a game | 172 moves | 172 to 629 moves |
+| Size of the 128 games | 426 KB | 426 KB to 1.2 MB |
+| Typical length of a game | 210 moves | 210 to about 670 moves |
 
 You can also choose 90% for shorter games or 98% for a closer match.
 
@@ -73,13 +73,23 @@ Each part of the page works by itself with its own file, or uses the result of t
 |---|---|---|
 | **1. Resize** | a photo | a 512×512 PNG, such as `cat__451x300.png` |
 | **2. Split** | that PNG | a .zip with 128 parts, `001.png` to `128.png` |
-| **3. Make the games** | the parts, as a folder or .zip | 128 games, `001.pgn` to `128.pgn` |
-| **4. Retrieve** | the games, as a folder or .zip | the photo |
+| **3. Make the games** | the parts, as a folder or .zip, and a new password | 128 games, `001.pgn` to `128.pgn` |
+| **4. Retrieve** | the games, as a folder or .zip, and their password | the photo |
 
 Part 3 saves the games in `games/<photo name>/` inside the app's folder. It never writes over an earlier folder. Keep the size in the file names from parts 1 and 2: it tells the next part where the black border is.
 
 > [!IMPORTANT]
-> There is no password. Anyone who has this app and the folder of games can get the photo back.
+> A forgotten password can't be recovered, and without it the photo can't be rebuilt. Use a long one: anyone who has the games can try passwords on their own computer for as long as they like.
+
+## What the password protects
+
+Each part is encrypted on its own with AES-256-GCM. The key is made from your password with PBKDF2 (SHA-256, 600,000 rounds). Both come from the Web Crypto tools built into Node.js and browsers.
+
+Knowing the order of the games doesn't help anyone without the password. The games are numbered in a random order, because the length of a game shows how much detail its part has.
+
+Without the password, someone can still see the folder's name, which is the photo's name, so rename the folder if that matters. They can also see that there are 128 games and how long each one is. The `.png` files from parts 1 and 2 are not encrypted.
+
+Folders made before the app had passwords still open without one.
 
 ## What is where
 
@@ -87,7 +97,7 @@ Part 3 saves the games in `games/<photo name>/` inside the app's folder. It neve
 frontend/            the page
 backend/server.js    the server and its addresses
 backend/parts.js     the four parts, from files to files
-backend/lib/         resizing, splitting, coloured ASCII, packing and chess moves
+backend/lib/         resizing, splitting, coloured ASCII, packing, the password and chess moves
 shared/              chess rules and .zip files, used by both sides
 docs/                the pictures on this page
 ```

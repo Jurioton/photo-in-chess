@@ -3,7 +3,7 @@ const fs = require('fs/promises'), path = require('path');
 const { decode, encode } = require('./images');
 const { SIDE, toSquare } = require('./lib/resize');
 const { PARTS, PART_W, PART_H, splitSquare } = require('./lib/split');
-const { partsToGames, gamesToPhoto } = require('./lib/games');
+const { partsToGames, gamesToPhoto, byName, checkPassword } = require('./lib/games');
 const { makeZip, readZip } = require('../shared/zip');
 
 const OUTPUT = path.join(__dirname, '..', 'games');
@@ -47,8 +47,9 @@ async function split(png, name) {
   return { name: folder + '.zip', data: await zipBuffer(files) };
 }
 
-// Part 3: a .zip of parts -> 128 games, saved in games/<photo name>/.
-async function makeGames(zip, target, progress) {
+// Part 3: a .zip of parts and a password -> 128 locked games, saved in games/<photo name>/.
+async function makeGames(zip, password, target, progress) {
+  checkPassword(password);
   const files = await unzip(zip, '.png'), parts = Array(PARTS).fill(null);
   for (const f of files) {
     const n = /^(\d{3})\.png$/i.exec(base(f.name));
@@ -61,9 +62,9 @@ async function makeGames(zip, target, progress) {
   if (gone.length === PARTS) throw new Error('No parts found. They should be named 001.png to 128.png.');
   if (gone.length) throw new Error(`These parts are missing: ${gone.join(', ')}.`);
   const { title, w, h } = readLabel(folderOf(files[0].name) || 'photo');
-  const r = await run(partsToGames(parts, w, h, title, target), progress);
+  const r = await partsToGames(parts, w, h, password, target, g => run(g, progress));
   const folder = await newFolder(title);
-  await Promise.all(r.files.map(f => fs.writeFile(path.join(folder, f.name), f.text)));
+  for (const f of byName(r.files)) await fs.writeFile(path.join(folder, f.name), f.text);
   return {
     title: path.basename(folder), folder, files: r.files, moves: r.moves, score: r.score,
     ascii: r.ascii.map(a => ({ per: a.per, cw: a.cw, ch: a.ch, chars: a.chars, rgb: Buffer.from(a.rgb).toString('base64') })),
@@ -77,13 +78,14 @@ async function newFolder(title) {                 // never writes over an earlie
   }
 }
 
-// Part 4: a .zip of games -> the photo.
-async function retrieve(zip, progress) {
+// Part 4: a .zip of games and their password -> the photo, or { locked } if the password is missing or wrong.
+async function retrieve(zip, password, progress) {
   const files = await unzip(zip, '.pgn');
   if (!files.length) throw new Error('There are no .pgn games in it.');
-  const r = await run(gamesToPhoto(files.map(f => ({ name: base(f.name), text: new TextDecoder().decode(f.bytes) }))), progress);
+  const r = await gamesToPhoto(files.map(f => ({ name: base(f.name), text: new TextDecoder().decode(f.bytes) })), password, g => run(g, progress));
+  if (r.locked) return r;
   return {
-    title: cleanTitle(folderOf(files[0].name) || 'photo'), w: r.w, h: r.h, count: files.length, missing: r.missing.map(i => i + 1), damaged: r.damaged,
+    title: cleanTitle(folderOf(files[0].name) || 'photo'), w: r.w, h: r.h, count: files.length, missing: r.missing.map(i => i + 1), lost: r.lost, damaged: r.damaged, sealed: r.sealed,
     png: (await encode(r.w, r.h, r.px)).toString('base64'),
   };
 }

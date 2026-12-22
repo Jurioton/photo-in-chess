@@ -2,8 +2,9 @@
 const { cropSquare } = require('./resize');
 const { PARTS, COLS, PART_W, PART_H, joinParts } = require('./split');
 const { toAscii, toPixels } = require('./ascii');
-const { packPart, unpackPart } = require('./pack');
+const { packPart, unpackPart, checkSum } = require('./pack');
 const { toGame, fromGame } = require('./moves');
+const { checkPassword, lockParts, isLocked, saltOf, unlockParts, shuffled } = require('./lock');
 
 
 // Structural similarity (SSIM), 1 = identical: the mean over red, green and blue, in 7x7 windows. Only
@@ -65,12 +66,13 @@ function* drawParts(parts, w, h, target) {
   return { drawn: best, score: score(best) };
 }
 
-function pgn(sans, part, w, h, title) {
+// The headers say nothing about the photo: no name, no size and no place in the picture.
+function pgn(sans, number) {
   const lines = []; let line = '';
   const word = t => { if (line.length + t.length + 1 > 80) { lines.push(line); line = t; } else line += (line ? ' ' : '') + t; };
   sans.forEach((s, k) => { if (k % 2 === 0) word(k / 2 + 1 + '.'); word(s); });
   word('*'); lines.push(line);                    // '*' marks a game without a result
-  const tags = { Event: title.replace(/["\\]/g, "'"), Site: '?', Date: '????.??.??', Round: part + 1, White: '?', Black: '?', Result: '*', PhotoWidth: w, PhotoHeight: h };
+  const tags = { Event: '?', Site: '?', Date: '????.??.??', Round: number + 1, White: '?', Black: '?', Result: '*' };
   return Object.entries(tags).map(([k, v]) => `[${k} "${v}"]\n`).join('') + '\n' + lines.join('\n') + '\n';
 }
 function readPgn(text) {
@@ -79,38 +81,84 @@ function readPgn(text) {
   if (!sans.length) throw new Error('There are no chess moves in it.');
   return sans;
 }
-const fileName = part => String(part + 1).padStart(3, '0') + '.pgn';
-
-// Part 3 as a whole. Returns the files of the folder, [{ name, text }], and what was measured.
-function* partsToGames(parts, w, h, title, target = .95) {
-  const { drawn, score } = yield* (function* () { const g = drawParts(parts, w, h, target); for (;;) { const s = g.next(); if (s.done) return s.value; yield s.value * .8; } })();
-  const files = [], moves = [];
-  for (let i = 0; i < PARTS; i++) {
-    const sans = toGame(drawn[i].bytes);
-    moves.push(Math.ceil(sans.length / 2));
-    files.push({ name: fileName(i), text: pgn(sans, i, w, h, title) });
-    yield .8 + .2 * (i + 1) / PARTS;
-  }
-  return { files, moves, score, ascii: drawn.map(d => d.ascii) };
+const fileName = number => String(number + 1).padStart(3, '0') + '.pgn';
+function* scaled(gen, from, to) {                 // the same work, with its progress moved to from..to
+  for (;;) { const s = gen.next(); if (s.done) return s.value; yield from + (to - from) * s.value; }
 }
 
+// Part 3 as a whole. `run` carries out a generator in slices. Returns one entry per part, in the order of
+// the parts, and what was measured. The file numbers are shuffled, because the length of a game shows how
+// much detail its part has: in order, the lengths alone would draw a rough outline of the photo.
+async function partsToGames(parts, w, h, password, target, run) {
+  checkPassword(password);
+  const { drawn, score } = await run(scaled(drawParts(parts, w, h, target), 0, .8));
+  const locked = await lockParts(drawn.map(d => d.bytes), password), numbers = shuffled(PARTS);
+  return run((function* () {
+    const files = [], moves = [];
+    for (let i = 0; i < PARTS; i++) {
+      const sans = toGame(locked[i]);
+      moves.push(Math.ceil(sans.length / 2));
+      files.push({ name: fileName(numbers[i]), text: pgn(sans, numbers[i]) });
+      yield .8 + .2 * (i + 1) / PARTS;
+    }
+    return { files, moves, score, ascii: drawn.map(d => d.ascii) };
+  })());
+}
+// The games in the order of their file names, so that a saved folder does not give away the order of the parts.
+const byName = files => [...files].sort((a, b) => a.name < b.name ? -1 : 1);
+
 // Part 4 as a whole. The games may come in any order; each one knows its own place.
-function* gamesToPhoto(files) {
-  const found = [], damaged = [];
-  for (const [i, f] of files.entries()) {
-    try { found.push({ name: f.name, ...unpackPart(fromGame(readPgn(f.text))) }); } catch (e) { damaged.push({ name: f.name, why: e.message }); }
-    yield (i + 1) / files.length;
+// Returns { locked: 'ask' } if a password is needed, and { locked: 'wrong' } if the given one is wrong.
+// Games made before there were passwords open without one.
+async function gamesToPhoto(files, password, run) {
+  const damaged = [], bad = (f, why) => { damaged.push({ name: f.name, why }); };
+  let read = await run((function* () {
+    const out = [];
+    for (const [i, f] of files.entries()) {
+      try {
+        const bytes = fromGame(readPgn(f.text)), locked = isLocked(bytes);
+        checkSum(bytes);
+        out.push({ name: f.name, bytes, locked });
+        if (locked && !password) return null;
+      } catch (e) { bad(f, e.message); }
+      yield .7 * (i + 1) / files.length;
+    }
+    return out;
+  })());
+  if (!read) return { locked: 'ask' };
+
+  const sealed = read.some(f => f.locked);
+  if (sealed) {
+    const groups = {};                            // one folder has one salt; the largest group is the photo
+    for (const f of read) if (f.locked) (groups[saltOf(f.bytes)] ||= []).push(f);
+    const mine = Object.values(groups).reduce((a, b) => b.length > a.length ? b : a);
+    for (const f of read) if (!mine.includes(f)) bad(f, 'It belongs to a different folder of games.');
+    const open = await unlockParts(mine.map(f => f.bytes), password);
+    if (!open.some(Boolean)) return { locked: 'wrong' };
+    read = mine.flatMap((f, i) => { if (open[i]) return [{ ...f, bytes: open[i] }]; bad(f, 'The moves were changed.'); return []; });
   }
+
+  const found = await run((function* () {
+    const out = [];
+    for (const [i, f] of read.entries()) {
+      try { out.push({ name: f.name, ...unpackPart(f.bytes) }); } catch (e) { bad(f, e.message); }
+      yield .7 + .3 * (i + 1) / read.length;
+    }
+    return out;
+  })());
   if (!found.length) throw new Error('No part of a photo could be read from these files.');
   const votes = {}; for (const f of found) votes[[f.w, f.h]] = (votes[[f.w, f.h]] || 0) + 1;
   const [w, h] = Object.keys(votes).sort((a, b) => votes[b] - votes[a])[0].split(',').map(Number);
-  const parts = Array(PARTS).fill(null), ascii = Array(PARTS).fill(null);
+  const parts = Array(PARTS).fill(null);
   for (const f of found) {
-    if (f.w !== w || f.h !== h) { damaged.push({ name: f.name, why: 'It belongs to a different photo.' }); continue; }
-    ascii[f.part] = f.ascii; parts[f.part] = toPixels(f.ascii);
+    if (f.w !== w || f.h !== h) { bad(f, 'It belongs to a different photo.'); continue; }
+    parts[f.part] = toPixels(f.ascii);
   }
   const missing = parts.flatMap((p, i) => p ? [] : [i]);
-  return { w, h, px: cropSquare({ w, h, px: joinParts(parts) }), square: joinParts(parts), ascii, missing, damaged };
+  // Names of the games that are not there. A locked game's name does not tell its part, so there the names are compared.
+  const names = new Set(files.map(f => f.name.toLowerCase())), gone = Array.from({ length: PARTS }, (_, i) => fileName(i)).filter(n => !names.has(n));
+  const lost = !sealed ? missing.map(fileName) : gone.length <= missing.length ? gone : [];
+  return { w, h, px: cropSquare({ w, h, px: joinParts(parts) }), missing, lost, damaged, sealed };
 }
 
-module.exports = { partsToGames, gamesToPhoto, fileName };
+module.exports = { partsToGames, gamesToPhoto, byName, checkPassword };
