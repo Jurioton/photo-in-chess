@@ -69,8 +69,17 @@ async function handle(req, res) {
 }
 
 const server = http.createServer((req, res) => handle(req, res).catch(e => { if (!res.headersSent) json(res, 400, { error: e.message }); else res.end(); }));
-server.on('error', e => {
-  console.error(e.code === 'EADDRINUSE' ? `Port ${PORT} is already in use. Close the other program, or set PORT to another number.` : e.message);
-  process.exit(1);
+
+// Starts the server and gives the port it got. Port 0 takes any free one.
+const start = port => new Promise((ok, fail) => {
+  server.once('error', fail);
+  server.listen(port, '127.0.0.1', () => ok(server.address().port));
 });
-server.listen(PORT, '127.0.0.1', () => console.log(`Photo in chess games is running. Open http://localhost:${PORT} in your browser.\nPress Ctrl+C to stop it.`));
+module.exports = { start };
+
+if (require.main === module) start(PORT).then(
+  port => console.log(`Photo in chess games is running. Open http://localhost:${port} in your browser.\nPress Ctrl+C to stop it.`),
+  e => {
+    console.error(e.code === 'EADDRINUSE' ? `Port ${PORT} is already in use. Close the other program, or set PORT to another number.` : e.message);
+    process.exit(1);
+  });

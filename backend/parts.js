@@ -6,7 +6,7 @@ const { PARTS, PART_W, PART_H, splitSquare } = require('./lib/split');
 const { partsToGames, gamesToPhoto, byName, checkPassword } = require('./lib/games');
 const { makeZip, readZip } = require('../shared/zip');
 
-const OUTPUT = path.join(__dirname, '..', 'games');
+const OUTPUT = process.env.GAMES_DIR || path.join(__dirname, '..', 'games');   // the desktop app sets GAMES_DIR
 
 // The photo's own size inside the square travels in the name between parts 1, 2 and 3: "cat__512x341".
 const cleanTitle = s => s.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/^[. ]+|[. ]+$/g, '').slice(0, 60).trim() || 'photo';
@@ -47,7 +47,7 @@ async function split(png, name) {
   return { name: folder + '.zip', data: await zipBuffer(files) };
 }
 
-// Part 3: a .zip of parts and a password -> 128 locked games, saved in games/<photo name>/.
+// Part 3: a .zip of parts and a password -> 128 locked games, saved in <OUTPUT>/<photo name>/.
 async function makeGames(zip, password, goal, progress) {
   checkPassword(password);
   const files = await unzip(zip, '.png'), parts = Array(PARTS).fill(null);

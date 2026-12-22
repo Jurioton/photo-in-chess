@@ -1,15 +1,71 @@
 {
   "name": "photo-in-chess",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Turns a photo into a folder of 128 chess games, and the folder back into the photo.",
   "scripts": {
-    "start": "node backend/server.js"
+    "start": "node backend/server.js",
+    "desktop": "electron .",
+    "dist": "electron-builder --publish never",
+    "test:desktop": "node desktop/test.js"
   },
   "engines": {
     "node": ">=20.9"
   },
   "dependencies": {
     "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.1"
+  },
+  "main": "desktop/main.js",
+  "author": "Jurioton",
+  "homepage": "https://github.com/Jurioton/photo-in-chess",
+  "build": {
+    "appId": "io.github.jurioton.photo-in-chess",
+    "productName": "Photo in Chess",
+    "files": [
+      "backend/**",
+      "frontend/**",
+      "shared/**",
+      "desktop/main.js",
+      "desktop/backend.js",
+      "desktop/icon.png"
+    ],
+    "asarUnpack": [
+      "**/node_modules/sharp/**/*",
+      "**/node_modules/@img/**/*"
+    ],
+    "directories": {
+      "buildResources": "desktop"
+    },
+    "win": {
+      "target": "nsis",
+      "artifactName": "Photo-in-Chess-Windows.${ext}"
+    },
+    "nsis": {
+      "oneClick": true
+    },
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.graphics-design",
+      "artifactName": "Photo-in-Chess-Mac-${arch}.${ext}",
+      "identity": "-",
+      "hardenedRuntime": false
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Graphics",
+      "maintainer": "Jurioton <Jurioton@users.noreply.github.com>",
+      "artifactName": "Photo-in-Chess-Linux.${ext}"
+    },
+    "toolsets": {
+      "appimage": "1.0.3"
+    }
   }
 }

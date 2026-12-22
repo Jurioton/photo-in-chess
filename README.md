@@ -11,7 +11,7 @@
 
 *Each chess game holds one piece of the cat.*
 
-[Start it](#start-it) · [How it works](#how-it-works) · [Results](#results) · [The four parts](#the-four-parts)
+[Download it](#download-it) · [How it works](#how-it-works) · [Results](#results) · [The four parts](#the-four-parts)
 
 </div>
 
@@ -53,7 +53,29 @@ Every game stands alone. If one is lost or damaged, only its own part goes blank
 
 You can choose less likeness for a smaller folder. For the cat, 98% takes 251 KB, 95% takes 169 KB and 90% takes 124 KB.
 
-## Start it
+## Download it
+
+Download the file for your computer and open it. Nothing else is needed.
+
+| Your computer | Download |
+|---|---|
+| Windows 10 or 11 | [Photo-in-Chess-Windows.exe](https://github.com/Jurioton/photo-in-chess/releases/latest/download/Photo-in-Chess-Windows.exe) |
+| Mac with Apple silicon (M1 or later) | [Photo-in-Chess-Mac-arm64.dmg](https://github.com/Jurioton/photo-in-chess/releases/latest/download/Photo-in-Chess-Mac-arm64.dmg) |
+| Mac with an Intel processor | [Photo-in-Chess-Mac-x64.dmg](https://github.com/Jurioton/photo-in-chess/releases/latest/download/Photo-in-Chess-Mac-x64.dmg) |
+| Ubuntu, Debian or Linux Mint | [Photo-in-Chess-Linux.deb](https://github.com/Jurioton/photo-in-chess/releases/latest/download/Photo-in-Chess-Linux.deb) |
+| Other Linux | [Photo-in-Chess-Linux.AppImage](https://github.com/Jurioton/photo-in-chess/releases/latest/download/Photo-in-Chess-Linux.AppImage) |
+
+The app isn't signed with a paid developer certificate, so your computer warns you the first time:
+
+- **Windows:** if you see "Windows protected your PC", choose **More info**, then **Run anyway**.
+- **Mac:** open the `.dmg`, drag the app into Applications and open it. When the Mac blocks it, go to **System Settings → Privacy & Security**, scroll down and choose **Open Anyway**.
+- **Linux AppImage:** allow the file to run first: right-click it, open **Properties** and turn on running it as a program.
+
+Your games are saved in `Documents/Photo in Chess`. To see them, choose **File → Open the games folder**.
+
+## Run it from the code
+
+This is for developers, or for using the app in your browser.
 
 1. Install [Node.js](https://nodejs.org), the LTS version (20.9 or newer).
 2. Get the app: choose **Code → Download ZIP** at the top of this page and unzip it, or run
@@ -69,8 +91,7 @@ You can choose less likeness for a smaller folder. For the cat, 98% takes 251 KB
 
 The first start needs the internet to download one library (`sharp`, which opens image files). To stop the app, press Ctrl+C in its window.
 
-> [!NOTE]
-> The app has been tested on Linux. The Windows and Mac start steps haven't been tested yet, so please [open an issue](https://github.com/Jurioton/photo-in-chess/issues) if one gives you trouble.
+To work on the desktop app, run `npm install` and then `npm run desktop`. `npm run dist` builds the file for the system you are on, and `npm run test:desktop` checks the app from start to finish. A new version number in `package.json` on the main branch publishes a new release.
 
 ## The four parts
 
@@ -85,7 +106,7 @@ Each part of the page works by itself with its own file, or uses the result of t
 | **3. Make the games** | the parts, as a folder or .zip, and a new password | 128 games, `001.pgn` to `128.pgn` |
 | **4. Retrieve** | the games, as a folder or .zip, and their password | the photo |
 
-Part 3 saves the games in `games/<photo name>/` inside the app's folder. It never writes over an earlier folder. Keep the size in the file names from parts 1 and 2: it tells the next part where the black border is.
+Part 3 saves the games in `Documents/Photo in Chess/<photo name>/`, or in `games/<photo name>/` inside the code's folder when you run it from the code. It never writes over an earlier folder. Keep the size in the file names from parts 1 and 2: it tells the next part where the black border is.
 
 > [!IMPORTANT]
 > A forgotten password can't be recovered, and without it the photo can't be rebuilt. Use a long one: anyone who has the games can try passwords on their own computer for as long as they like.
@@ -107,6 +128,7 @@ frontend/            the page
 backend/server.js    the server and its addresses
 backend/parts.js     the four parts, from files to files
 backend/lib/         resizing, splitting, coloured ASCII, packing, the password and chess moves
+desktop/             the desktop app's window, its test and its icon
 shared/              chess rules and .zip files, used by both sides
 docs/                the pictures on this page
 ```
