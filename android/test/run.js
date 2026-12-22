@@ -57,12 +57,12 @@ function screen() {
   });
 }
 async function tap(pattern) {
-  let looks = 0, seen = [];
+  let looks = 0;
   const n = await until(`"${pattern}" on the screen`, () => {
-    const all = seen = screen(), n = all.find(n => n.app !== APP && (pattern.test(n.text) || pattern.test(n.about) && !/^Preview/.test(n.about)));
+    const all = screen(), n = all.find(n => n.app !== APP && (pattern.test(n.text) || pattern.test(n.about) && !/^Preview/.test(n.about)));
     if (!n && all.length && ++looks % 3 === 0) shell('input swipe 500 1700 500 900 400');       // it may be further down
     return n;
-  }, 60).catch(e => { say('the screen has', JSON.stringify(seen.filter(n => n.text || n.about).map(n => [n.app, n.text || n.about]))); throw e; });
+  }, 60);
   // Android 12 reports no position for the button under a long list, so tap where it is: at the bottom.
   if (!n.x && !n.y) { const [w, h] = shell('wm size').match(/\d+x\d+/)[0].split('x'); n.x = w / 2 | 0; n.y = h * .915 | 0; }
   shell(`input tap ${n.x} ${n.y}`); await sleep(1200);
@@ -188,7 +188,10 @@ async function pickFolder(name) {
   await until('the password box', () => page(`document.getElementById('ask').open`));
   await page(`document.getElementById('askpw').value = '${PASSWORD}'`); await click('askok'); await idle(300); await expect(4, /^All 128 games were read/);
   const wave = await pixels('c4'); assert.strictEqual(wave.length, px.length); assert(error(px, wave) < 8);
-})().then(() => say('Everything passed.'), e => { console.error(e); try { shot('failed'); } catch { } process.exitCode = 1; })
+})().then(() => say('Everything passed.'), e => {
+  console.error(e); process.exitCode = 1;
+  try { shot('failed'); say('in front:', shell('dumpsys window | grep -E "mCurrentFocus|mFocusedApp"').trim(), '\n  on the screen:', JSON.stringify(screen().filter(n => n.text || n.about).map(n => [n.app, n.text || n.about]))); } catch { }
+})
   .finally(() => {
     finished = true; socket?.close();
     const log = adb('logcat', '-d').toString(); fs.writeFileSync(path.join(out, 'log.txt'), log);
