@@ -15,6 +15,10 @@ const PAGES = {
   '/chess.js': ['shared/chess.js', 'text/javascript; charset=utf-8'], '/zip.js': ['shared/zip.js', 'text/javascript; charset=utf-8'],
   '/password.js': ['frontend/password.js', 'text/javascript; charset=utf-8'], '/zxcvbn.js': ['shared/zxcvbn.js', 'text/javascript; charset=utf-8'],
   '/theme.css': ['shared/theme.css', 'text/css; charset=utf-8'], '/theme.js': ['shared/theme.js', 'text/javascript; charset=utf-8'],
+  '/opponent.js': ['shared/opponent.js', 'text/javascript; charset=utf-8'], '/play.js': ['shared/play.js', 'text/javascript; charset=utf-8'],
+  '/play.css': ['shared/play.css', 'text/css; charset=utf-8'], '/stockfish/Copying.txt': ['shared/stockfish/Copying.txt', 'text/plain; charset=utf-8'],
+  '/stockfish/stockfish-19-lite-single.js': ['shared/stockfish/stockfish-19-lite-single.js', 'text/javascript; charset=utf-8'],
+  '/stockfish/stockfish-19-lite-single.wasm': ['shared/stockfish/stockfish-19-lite-single.wasm', 'application/wasm'],
   '/nunito.woff2': ['shared/nunito.woff2', 'font/woff2'], '/cat.jpg': ['frontend/cat.jpg', 'image/jpeg'],
 };
 

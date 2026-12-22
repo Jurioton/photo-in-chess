@@ -111,6 +111,16 @@ Part 3 saves the games in `Documents/Photo in Chess/<photo name>/`, or in `games
 > [!IMPORTANT]
 > A forgotten password can't be recovered, and without it the photo can't be rebuilt. Use a strong one: anyone who has the games can try passwords on their own computer for as long as they like. The page shows how strong your password is and can create a strong one for you. Save it somewhere safe.
 
+## Play chess
+
+The app also has a chess game, under **Play chess**. You play against [Stockfish](https://stockfishchess.org), and it works without the internet. You can take back moves.
+
+| Level | How it plays |
+|---|---|
+| **Easy** | Makes mistakes on purpose, so a beginner can win |
+| **Medium** | Stockfish's own setting for limited strength, at its lowest rating of 1320 |
+| **Hard** | Full strength, one second for each move |
+
 ## What the password protects
 
 Each part is encrypted on its own with AES-256-GCM. The key is made from your password with PBKDF2 (SHA-256, 600,000 rounds). Both come from the Web Crypto tools built into Node.js and browsers.
@@ -131,7 +141,8 @@ backend/server.js    the server and its addresses
 backend/parts.js     the four parts, from files to files
 backend/lib/         resizing, splitting, coloured ASCII, packing, the password and chess moves
 desktop/             the desktop app's window, its test and its icon
-shared/              the look and its boards, chess rules, .zip files and the password strength library
+shared/              the look and its boards, the chess game, chess rules, .zip files and the password strength library
+shared/stockfish/    the Stockfish chess program, with a license of its own
 docs/                the pictures on this page
 ```
 
@@ -139,4 +150,4 @@ To use another port, set `PORT` before starting. On Mac or Linux: `PORT=4000 npm
 
 ## License
 
-[BSD 2-Clause](LICENSE)
+[BSD 2-Clause](LICENSE), except for the libraries and programs it includes. Stockfish, in [shared/stockfish](shared/stockfish), is a separate program under the GNU GPL version 3.

@@ -49,6 +49,13 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y xvfb ./dist/Photo-in-Chess-Linux.deb
           xvfb-run -a node desktop/test.js "/opt/Photo in Chess/photo-in-chess"
+      - name: Get Stockfish's source code, which its license asks to be offered with the apps
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL --retry 3 -o dist/Stockfish-source.tar.gz https://github.com/nmrugg/stockfish.js/archive/refs/tags/v19.0.2.tar.gz
+          tar tzf dist/Stockfish-source.tar.gz > /tmp/source.txt
+          grep -q '/Copying.txt$' /tmp/source.txt && grep -q '/src/.*search\.cpp$' /tmp/source.txt
+          ls -l dist/Stockfish-source.tar.gz && grep -i nnue /tmp/source.txt | head -20
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.name }}
@@ -57,6 +64,7 @@ jobs:
             dist/*.dmg
             dist/*.deb
             dist/*.AppImage
+            dist/*.tar.gz
           if-no-files-found: error
 
   publish:

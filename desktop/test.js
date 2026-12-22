@@ -29,6 +29,24 @@ async function saved(page, button, name) {
 }
 const pixels = f => sharp(f).removeAlpha().raw().toBuffer();
 
+// Two moves against each level, so Stockfish has to start, answer and change its strength.
+async function playChess(page) {
+  await part(page, 5);
+  for (const level of ['easy', 'medium', 'hard']) {
+    await page.click(`.choice:has([value=${level}])`); await page.click('#play-start');
+    for (const [n, from, to] of [[2, 'e2', 'e3'], [4, 'a2', 'a3']]) {
+      await page.click(`[data-square=${from}]`); await page.click(`[data-square=${to}]`);
+      await page.waitForFunction(n => {
+        const said = document.getElementById('play-said');
+        if (said.classList.contains('bad')) throw new Error(said.textContent);
+        return document.querySelectorAll('#play-moves span').length === n;
+      }, n);
+    }
+    console.log(`Stockfish, ${level}:`, (await page.$$eval('#play-moves span', all => all.map(s => s.textContent))).join(' '));
+    await page.click('#play-new');
+  }
+}
+
 (async () => {
   const photo = path.join(out, 'my cat.jpg');
   fs.copyFileSync(path.join(__dirname, '../frontend/cat.jpg'), photo);
@@ -48,6 +66,7 @@ const pixels = f => sharp(f).removeAlpha().raw().toBuffer();
 
   // Open the app again, so nothing is left over from before, and use the folder and then the .zip.
   ({ app, page } = await open());
+  await playChess(page);
   for (const [input, from] of [['#f4', folder], ['#z4', zip]]) {
     await page.setInputFiles(input, from);
     await page.waitForSelector('#ask[open]');
