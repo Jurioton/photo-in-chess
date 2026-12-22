@@ -3,6 +3,7 @@
 //   POST /api/split?name=cat__512x341.png    512x512 PNG     -> .zip with 128 PNG parts
 //   POST /api/games?target=0.95              .zip of parts   -> { job }
 //   POST /api/retrieve                       .zip of games   -> { job }
+// The last two take the password in the X-Password header, URI-encoded, so it never shows up in an address.
 //   GET  /api/jobs/<job>                     { progress } while working, then { result } or { error }
 const http = require('http'), fs = require('fs'), path = require('path'), { randomUUID } = require('crypto');
 const parts = require('./parts');
@@ -53,16 +54,16 @@ async function handle(req, res) {
     res.writeHead(200, { 'Content-Type': page[1] }); return fs.createReadStream(path.join(root, page[0])).pipe(res);
   }
   if (req.method !== 'POST') return json(res, 405, { error: 'Not allowed.' });
-  const body = await readBody(req);
+  const body = await readBody(req), password = decodeURIComponent(req.headers['x-password'] || '');
   switch (url.pathname) {
     case '/api/resize': return sendFile(res, 'image/png', await parts.resize(body, name));
     case '/api/split': return sendFile(res, 'application/zip', await parts.split(body, name));
     case '/api/games': {
       const t = Number(url.searchParams.get('target') || .95);
       if (!(t >= .5 && t <= .99)) throw new Error('The likeness must be between 0.5 and 0.99.');
-      return json(res, 202, { job: startJob(p => parts.makeGames(body, t, p)) });
+      return json(res, 202, { job: startJob(p => parts.makeGames(body, password, t, p)) });
     }
-    case '/api/retrieve': return json(res, 202, { job: startJob(p => parts.retrieve(body, p)) });
+    case '/api/retrieve': return json(res, 202, { job: startJob(p => parts.retrieve(body, password, p)) });
     default: return json(res, 404, { error: 'Not found.' });
   }
 }

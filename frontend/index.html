@@ -24,7 +24,7 @@ button:disabled{opacity:.45;cursor:default}
 select option{color:#111;background:#fff}
 canvas{display:block;width:100%;height:auto;background:#000}
 #c3,#c4{background:repeating-conic-gradient(var(--red) 0 25%,#f4dfbf 0 50%) 0 0/25% 25%}
-.msg{min-height:1.55em}.msg.bad{color:light-dark(#a3001b,#ff9d9d);font-weight:600}
+.msg{min-height:1.55em}.msg.bad,#askm.bad{color:light-dark(#a3001b,#ff9d9d);font-weight:600}
 .from{color:var(--dim);overflow-wrap:anywhere}
 progress{width:100%;height:10px;accent-color:var(--go);display:block;margin-bottom:12px}progress[hidden]{display:none}
 dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px}dt{font-size:14px;color:var(--dim)}dd{margin:0;font:600 24px/1.2 Besley,serif}
@@ -35,6 +35,10 @@ dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 
 input[type=range]{width:100%;height:44px;accent-color:var(--go)}
 #board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;font-size:clamp(20px,3.4vw,38px);line-height:1;color:#1b0a0d}
 #board span{display:grid;place-items:center;background:#f4dfbf}#board .d{background:#b9606b}
+.field{display:grid;gap:4px;flex:1 1 200px;font-weight:600}
+.field input{font:16px/1.2 "Work Sans",system-ui,sans-serif;min-height:44px;width:100%;padding:10px 12px;border-radius:4px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink)}
+dialog{width:min(420px,calc(100vw - 32px));padding:24px;border:1.5px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#1a1012b3}dialog .field{margin-bottom:16px}dialog .row{margin:0}
 @media(max-width:760px){.two,#look{grid-template-columns:minmax(0,1fr)}#board{font-size:9vw}}
 </style></head><body>
 <header><h1>Photo in chess games</h1><p>A photo becomes a folder of 128 chess games, and the folder becomes the photo again. Your files stay on this computer.</p></header>
@@ -55,8 +59,10 @@ input[type=range]{width:100%;height:44px;accent-color:var(--go)}
 
 <section id="p3"><div class="two"><div>
 <h2>Part 3: Make the games</h2>
-<p>Each part is drawn in coloured ASCII, and its characters and colours choose the moves of one legal chess game.</p>
+<p>Each part is drawn in coloured ASCII, and its characters and colours choose the moves of one legal chess game. Your password encrypts every part first.</p>
 <div class="row"><label class="pick">Choose a parts folder<input type="file" id="f3" webkitdirectory></label><label class="pick">or its .zip<input type="file" id="z3" accept=".zip"></label></div>
+<div class="row"><label class="field">Password<input type="password" id="pw" maxlength="200" autocomplete="new-password"></label><label class="field">Type it again<input type="password" id="pw2" maxlength="200" autocomplete="new-password"></label></div>
+<p class="from">At least 8 characters. Without it the photo can’t be rebuilt, and a forgotten password can’t be recovered.</p>
 <div class="row"><label for="like">Likeness</label><select id="like"><option value=".9">90%</option><option value=".95" selected>95%</option><option value=".98">98%</option></select><button class="go" id="go3" disabled>Make 128 games</button><button id="s3" disabled>Download as .zip</button></div>
 <p class="from" id="i3"></p><progress id="b3" max="1" value="0" hidden></progress><p class="msg" id="m3" role="status"></p>
 <dl id="n3" hidden><div><dt>Likeness (SSIM)</dt><dd id="n3a"></dd></div><div><dt>Folder size</dt><dd id="n3b"></dd></div><div><dt>Typical game</dt><dd id="n3c"></dd></div></dl>
@@ -66,11 +72,16 @@ input[type=range]{width:100%;height:44px;accent-color:var(--go)}
 
 <section id="p4"><div class="two"><div>
 <h2>Part 4: Retrieve the photo</h2>
-<p>Choose a games folder made in part 3. If a game is missing or damaged, its part is left blank and named here.</p>
+<p>Choose a games folder made in part 3, then enter its password. If a game is missing or damaged, its part is left blank and named here.</p>
 <div class="row"><label class="pick">Choose a games folder<input type="file" id="f4" webkitdirectory></label><label class="pick">or its .zip<input type="file" id="z4" accept=".zip"></label></div>
 <div class="row"><button class="go" id="go4" disabled>Rebuild photo</button><button id="s4" disabled>Save photo</button></div>
 <p class="from" id="i4"></p><progress id="b4" max="1" value="0" hidden></progress><p class="msg" id="m4" role="status"></p>
 </div><canvas id="c4" width="512" height="512" role="img" aria-label="The rebuilt photo"></canvas></div></section>
+
+<dialog id="ask" aria-labelledby="askt"><h2 id="askt">Enter the password</h2><p id="askm"></p>
+<label class="field">Password<input type="password" id="askpw" maxlength="200" autocomplete="current-password"></label>
+<div class="row"><button class="go" id="askok">Unlock photo</button><button id="askno">Cancel</button></div>
+</dialog>
 
 <script src="chess.js"></script><script src="zip.js"></script>
 <script src="page.js"></script>

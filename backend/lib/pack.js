@@ -113,9 +113,12 @@ function packPart(ascii, part, w, h) {            // part is 0..127, w x h the p
   const bytes = c.end(), sum = checksum(bytes);
   return Uint8Array.from([...bytes, sum >> 8, sum & 255]);
 }
+function checkSum(all) {                          // throws if the checksum at the end does not fit
+  if (all.length < 6 || checksum(all.subarray(0, -2)) !== all[all.length - 2] * 256 + all[all.length - 1]) throw new Error('The moves were changed or cut short.');
+}
 function unpackPart(all) {
+  checkSum(all);
   const bytes = all.subarray(0, -2);
-  if (all.length < 6 || checksum(bytes) !== all[all.length - 2] * 256 + all[all.length - 1]) throw new Error('The moves were changed or cut short.');
   const c = new BitIn(bytes), odds = startOdds(), [four, s, w, h, part] = HEAD.map(b => number(c, b, 0));
   const step = s + 1, side = four ? 2 : 1, cw = PART_W / side, ch = PART_H / side;
   const planes = [0, 1, 2].map(() => new Uint8Array(cw * ch));
@@ -126,4 +129,4 @@ function unpackPart(all) {
   return { ascii, part, w: w + 1, h: h + 1 };
 }
 
-module.exports = { packPart, unpackPart };
+module.exports = { packPart, unpackPart, checksum, checkSum };
