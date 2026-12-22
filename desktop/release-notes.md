@@ -1,11 +1,11 @@
 Turn a photo into 128 chess games, and the games back into the photo. Download the file for your computer and open it. Nothing else is needed.
 
-New in this version, for Windows, Mac and Linux:
+New in this version, for Android:
 
-- The apps have a new chess look, with animated boards.
+- The app has the new chess look, with animated boards.
 - There is a chess game: play against Stockfish at three levels, without the internet.
 
-The Android app doesn't have the new look or the chess game yet. It gets them in the next release.
+The apps for Windows, Mac and Linux got both in version 1.2.0 and are the same as before.
 
 | Your computer | Download |
 |---|---|
@@ -14,6 +14,7 @@ The Android app doesn't have the new look or the chess game yet. It gets them in
 | Mac with an Intel processor | `Photo-in-Chess-Mac-x64.dmg` |
 | Ubuntu, Debian or Linux Mint | `Photo-in-Chess-Linux.deb` |
 | Other Linux | `Photo-in-Chess-Linux.AppImage` |
+| Android 10 or later | `Photo-in-Chess-Android.apk`, a few minutes after the others |
 
 The app isn't signed with a paid developer certificate, so Windows and Mac warn you the first time. The [README](https://github.com/Jurioton/photo-in-chess#download-it) shows how to open it.
 
