@@ -16,13 +16,14 @@ async function open() {
   await says(page, 2, '128 parts are ready.');            // the sample photo has gone through parts 1 and 2
   return { app, page };
 }
+const part = (page, n) => page.click(`.tab[data-go="${n}"]`);
 const says = (page, n, text) => page.waitForFunction(([n, text]) => {
   const m = document.getElementById('m' + n);
   if (m.classList.contains('bad') && !m.textContent.includes(text)) throw new Error(m.textContent);
   return m.textContent.includes(text);
 }, [n, text]);
 async function saved(page, button, name) {
-  await page.click(button);
+  await part(page, button[2]); await page.click(button);
   for (let i = 0; i < 100; i++) { if (fs.existsSync(path.join(out, name))) { await page.waitForTimeout(500); return path.join(out, name); } await page.waitForTimeout(100); }
   throw new Error(`${name} was not saved.`);
 }
@@ -36,7 +37,7 @@ const pixels = f => sharp(f).removeAlpha().raw().toBuffer();
   await page.setInputFiles('#f1', photo);
   await page.waitForFunction(() => document.getElementById('i3').textContent.includes('my cat') && !document.body.classList.contains('busy'));
   const resized = await saved(page, '#s1', await page.evaluate(() => document.getElementById('i2').textContent.match(/my cat__\d+x\d+\.png/)[0]));
-  await page.fill('#pw', PASSWORD); await page.fill('#pw2', PASSWORD); await page.click('#go3');
+  await part(page, 3); await page.fill('#pw', PASSWORD); await page.fill('#pw2', PASSWORD); await page.click('#go3');
   await says(page, 3, '128 games are saved in ');
   const folder = (await page.textContent('#m3')).match(/saved in (.*)\. Click/)[1];
   assert.equal(fs.readdirSync(folder).filter(f => f.endsWith('.pgn')).length, 128);
