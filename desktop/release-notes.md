@@ -1,6 +1,11 @@
 Turn a photo into 128 chess games, and the games back into the photo. Download the file for your computer and open it. Nothing else is needed.
 
-The apps also have a chess game: play against Stockfish at three levels, without the internet.
+New in this version, for Windows, Mac and Linux:
+
+- The apps have a new chess look, with animated boards.
+- There is a chess game: play against Stockfish at three levels, without the internet.
+
+The Android app doesn't have the new look or the chess game yet. It gets them in the next release.
 
 | Your computer | Download |
 |---|---|
