@@ -78,6 +78,17 @@ jobs:
           script: |
             node android/test/run.js apk/debug/app-debug.apk out
             bash android/test/release.sh apk/release/app-release-unsigned.apk out
+      - name: Contact sheet (temporary)
+        if: always()
+        run: |
+          python3 -c "
+          import glob, base64, io
+          from PIL import Image
+          f = sorted(glob.glob('out/*.png')); s = Image.new('RGB', (270 * 6, 600 * -(-len(f) // 6)))
+          for i, p in enumerate(f):
+              im = Image.open(p).convert('RGB'); im.thumbnail((266, 596)); s.paste(im, (i % 6 * 270, i // 6 * 600))
+          b = io.BytesIO(); s.save(b, 'JPEG', quality=70); t = base64.b64encode(b.getvalue()).decode()
+          for i in range(0, len(t), 4000): print('SHEET', t[i:i + 4000])"
       - if: always()
         uses: actions/upload-artifact@v7
         with: { name: "tried-on-android-${{ matrix.android }}", path: out }
