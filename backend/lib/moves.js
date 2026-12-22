@@ -58,10 +58,11 @@ function play(bytes, style) {                     // the moves for one part, or 
   }
   return sans;
 }
-function toGame(bytes) {                          // tries the styles that suit the length, keeps the shortest
+// Tries the styles that suit the length and keeps the shortest game, or gives null if none can hold it all.
+function toGame(bytes) {
   const styles = bytes.length < 200 ? ['short', 'medium'] : bytes.length < 1000 ? ['medium'] : ['medium', 'long'];
   const tries = styles.map(s => play(bytes, s)).filter(Boolean);
-  if (!tries.length) throw new Error('A part has too much detail for one game.');
+  if (!tries.length) return null;
   return tries.reduce((a, b) => b.length < a.length ? b : a);
 }
 function fromGame(sans) {

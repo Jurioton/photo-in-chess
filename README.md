@@ -22,11 +22,20 @@ The photo is stored in the moves themselves. Each game is a normal `.pgn` file, 
 | 1. Resize | 2. Split | 3. Coloured ASCII | 4. Chess |
 |:---:|:---:|:---:|:---:|
 | <img src="docs/step-1-resize.jpg" alt="The cat photo"> | <img src="docs/step-2-split.png" alt="The cat photo cut into a grid of parts"> | <img src="docs/step-3-ascii.jpg" alt="The cat's eye drawn with coloured letters and symbols"> | <img src="docs/step-4-chess.png" alt="A chess position beside the first ten moves of the game 060.pgn"> |
-| The longest side becomes 512 pixels, inside a square. | The square is cut into 128 numbered parts. | Each part is drawn with coloured characters. | The characters and colours are encrypted with your password, then choose the moves of one game. |
+| The longest side becomes 512 pixels, inside a square. | The square is cut into 128 numbered parts. | Each part is drawn with coloured characters, and its colours are compressed. | The characters and colours are encrypted with your password, then choose the moves of one game. |
 
 At every turn, the app lists the moves it can play and uses the next bit of the encrypted picture to pick one. To get the photo back, it replays each game and works out which choice was made at every move.
 
-The moves follow the rules of chess, but they are chosen by the encrypted picture, so don't expect good chess.
+### How the colours are compressed
+
+Each part is stored in whichever of two ways keeps it closest to the photo for its size:
+
+- **As waves**, like a JPEG. Every 8×8 block of colours is described as a few wave patterns. Colour is stored a little more coarsely than brightness, because eyes notice it less. This is best for photos.
+- **Plainly**, colour by colour, each guessed from its neighbours. This is best for text and drawings.
+
+When the photo is rebuilt, the faint edges between blocks are smoothed.
+
+The moves follow the rules of chess, but they are chosen by the encrypted picture, so don't expect good chess. The files leave out the move numbers, which are optional in `.pgn` files, to save about a third of the space.
 
 ## Results
 
@@ -36,13 +45,13 @@ The moves follow the rules of chess, but they are chosen by the encrypted pictur
 
 Every game stands alone. If one is lost or damaged, only its own part goes blank, and the app tells you which game it was. (Games that were renamed are counted instead.)
 
-| At the standard 95% setting | Sample cat photo | All photos tested |
+| At the standard setting, "Best" | Sample cat photo | 11 photos tested |
 |---|---:|---:|
-| Likeness to the resized photo ([SSIM](https://en.wikipedia.org/wiki/Structural_similarity_index_measure)) | 95.0% | 95% |
-| Size of the 128 games | 426 KB | 426 KB to 1.2 MB |
-| Typical length of a game | 210 moves | 210 to about 670 moves |
+| Likeness to the resized photo ([SSIM](https://en.wikipedia.org/wiki/Structural_similarity_index_measure)) | 99.4% | 98.1% to 99.4% |
+| Size of the 128 games | 416 KB | 304 KB to 1.2 MB |
+| Typical length of a game | 350 moves | 235 to about 1,230 moves |
 
-You can also choose 90% for shorter games or 98% for a closer match.
+You can choose less likeness for a smaller folder. For the cat, 98% takes 251 KB, 95% takes 169 KB and 90% takes 124 KB.
 
 ## Start it
 
@@ -89,7 +98,7 @@ Knowing the order of the games doesn't help anyone without the password. The gam
 
 Without the password, someone can still see the folder's name, which is the photo's name, so rename the folder if that matters. They can also see that there are 128 games and how long each one is. The `.png` files from parts 1 and 2 are not encrypted.
 
-Folders made before the app had passwords still open without one.
+Folders made by earlier versions still open. Those made before the app had passwords open without one.
 
 ## What is where
 

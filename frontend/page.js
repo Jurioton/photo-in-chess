@@ -100,7 +100,7 @@ function showGame(i) {
   x.lineWidth = 4; x.strokeStyle = '#1746c7'; x.strokeRect(i % 8 * 256 + 5, (i >> 3) * 128 + 5, 246, 118);
   $('lt').textContent = `Part ${i + 1} in ASCII, ${a.per === 4 ? 'one character per 4 pixels' : 'one character per pixel'}`;
   drawAscii($('cl').getContext('2d'), a, 0, 0, 1280, 640);
-  $('moves').textContent = text; $('moves').scrollTop = 0;
+  $('moves').textContent = sans.map((s, k) => k % 2 ? s : `${k / 2 + 1}. ${s}`).join(' '); $('moves').scrollTop = 0;
   const g = new Chess(); positions = [[...g.b]];
   for (const s of sans) { g.make(g.read(s, g.moves())); positions.push([...g.b]); }
   $('ply').max = sans.length; $('ply').value = Math.min(40, sans.length); $('look').hidden = false; showBoard();
@@ -122,8 +122,8 @@ function newPassword() {
 }
 $('go3').onclick = guard(3, async () => {
   const password = newPassword();
-  say(3, 'Making the games. This takes about 10 to 30 seconds.');
-  const g = state.games = await sendForJob('games?target=' + $('like').value, state.parts.blob, password, $('b3'));
+  say(3, 'Making the games. This takes about 15 to 60 seconds.');
+  const g = state.games = await sendForJob('games?goal=' + $('like').value, state.parts.blob, password, $('b3'));
   g.ascii.forEach(a => { a.rgb = bytesOf(a.rgb); });
   g.zip = makeZip([...g.files].sort((a, b) => a.name < b.name ? -1 : 1).map(f => ({ name: `${g.title}/${f.name}`, bytes: new TextEncoder().encode(f.text) })));
   art = makeCanvas(2048, 2048); g.ascii.forEach((a, i) => drawAscii(art.getContext('2d'), a, i % 8 * 256, (i >> 3) * 128, 256, 128));

@@ -18,10 +18,11 @@ function checkPassword(password) {
   if ([...password].length < SHORTEST) throw new Error(`The password needs at least ${SHORTEST} characters.`);
 }
 
-async function lockParts(list, password) {        // [bytes] -> [bytes]
+// Gives a function that locks parts: [bytes] -> [bytes]. The same part comes out different every time.
+async function makeLock(password) {
   checkPassword(password);
   const salt = crypto.getRandomValues(new Uint8Array(SALT)), key = await keyFrom(password, salt);
-  return Promise.all(list.map(async bytes => {
+  return list => Promise.all(list.map(async bytes => {
     const nonce = crypto.getRandomValues(new Uint8Array(NONCE)), head = Uint8Array.from([...MARK, ...salt, ...nonce]);
     const body = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce, additionalData: head }, key, bytes));
     const all = Uint8Array.from([...head, ...body]), sum = checksum(all);
@@ -29,7 +30,7 @@ async function lockParts(list, password) {        // [bytes] -> [bytes]
   }));
 }
 
-const isLocked = bytes => bytes.length >= START + 18 && MARK.every((v, i) => bytes[i] === v);
+const isLocked = bytes => bytes.length >= LOCK && MARK.every((v, i) => bytes[i] === v);
 const saltOf = bytes => bytes.slice(MARK.length, MARK.length + SALT);
 
 async function unlockParts(list, password) {      // [bytes with the same salt] -> [bytes, or null if it does not open]
@@ -45,4 +46,6 @@ function shuffled(n) {                            // 0..n-1 in a random order
   return Array.from({ length: n }, (_, i) => i).sort((a, b) => dice[a] - dice[b]);
 }
 
-module.exports = { checkPassword, lockParts, isLocked, saltOf, unlockParts, shuffled };
+const LOCK = START + 18;                          // how many bytes locking adds
+
+module.exports = { LOCK, checkPassword, makeLock, isLocked, saltOf, unlockParts, shuffled };

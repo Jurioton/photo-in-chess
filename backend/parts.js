@@ -48,7 +48,7 @@ async function split(png, name) {
 }
 
 // Part 3: a .zip of parts and a password -> 128 locked games, saved in games/<photo name>/.
-async function makeGames(zip, password, target, progress) {
+async function makeGames(zip, password, goal, progress) {
   checkPassword(password);
   const files = await unzip(zip, '.png'), parts = Array(PARTS).fill(null);
   for (const f of files) {
@@ -62,7 +62,7 @@ async function makeGames(zip, password, target, progress) {
   if (gone.length === PARTS) throw new Error('No parts found. They should be named 001.png to 128.png.');
   if (gone.length) throw new Error(`These parts are missing: ${gone.join(', ')}.`);
   const { title, w, h } = readLabel(folderOf(files[0].name) || 'photo');
-  const r = await partsToGames(parts, w, h, password, target, g => run(g, progress));
+  const r = await partsToGames(parts, w, h, password, goal, g => run(g, progress));
   const folder = await newFolder(title);
   for (const f of byName(r.files)) await fs.writeFile(path.join(folder, f.name), f.text);
   return {
