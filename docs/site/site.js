@@ -11,7 +11,7 @@ const APPS = [
   { id: 'windows', name: 'Windows', piece: 4, needs: 'Windows 10 or 11, 64-bit. 130\u00a0MB', live: true, files: [['Download', 'Photo-in-Chess-Windows.exe']] },
   { id: 'mac', name: 'Mac', piece: 3, needs: 'macOS 13 or newer. Apple silicon means M1 or later. 130 to 138\u00a0MB', live: true, files: [['Apple silicon', 'Photo-in-Chess-Mac-arm64.dmg'], ['Intel', 'Photo-in-Chess-Mac-x64.dmg']] },
   { id: 'linux', name: 'Linux', piece: 2, needs: '.deb for Ubuntu, Debian and Mint, AppImage for others. 117 to 136\u00a0MB', live: true, files: [['Get the .deb', 'Photo-in-Chess-Linux.deb'], ['Get the AppImage', 'Photo-in-Chess-Linux.AppImage']] },
-  { id: 'android', name: 'Android', piece: 1, needs: 'An .apk for phones and tablets', live: false, files: [['Download', 'Photo-in-Chess-Android.apk']] },
+  { id: 'android', name: 'Android', piece: 1, needs: 'Android 10 or newer. The new look and Play chess are coming in the next version. 0.6\u00a0MB', live: true, files: [['Download', 'Photo-in-Chess-Android.apk']] },
 ];
 const ua = navigator.userAgent;
 const mine = /Android/.test(ua) ? 'android' : /iPhone|iPad/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1) ? '' : /Windows/.test(ua) ? 'windows' : /Mac/.test(ua) ? 'mac' : /Linux/.test(ua) && !/CrOS/.test(ua) ? 'linux' : '';
@@ -28,6 +28,14 @@ if (my) {
   $('#get small').textContent = my.files.length > 1 ? 'Choose your version' : 'Free, no account needed';
   if (my.files.length === 1) $('#get').href = RELEASE + my.files[0][1];
 }
+// A new release gets its files one by one. Until a file is there, its button gives the one from the release before.
+fetch('https://api.github.com/repos/Jurioton/photo-in-chess/releases?per_page=10').then(r => r.ok ? r.json() : []).then(list => {
+  const files = list.filter(r => !r.draft && !r.prerelease).flatMap(r => r.assets);
+  $$(`a[href^="${RELEASE}"]`).forEach(a => {
+    const hit = files.find(f => RELEASE + f.name === a.href);
+    if (hit) a.href = hit.browser_download_url;
+  });
+}).catch(() => {});                               // the ordinary links stay
 
 // ---------- Playing and pausing ----------
 let playing = !calm.matches;
