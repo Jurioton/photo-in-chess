@@ -76,6 +76,7 @@ async function pick(folders, file) {
   }
   for (const f of folders) await tap(f);
   await tap(file);
+  for (let i = 0; i < 4 && screen().some(n => /documentsui/.test(n.app) && file.test(n.text)); i++) await tap(file);
 }
 
 // The folder picker opens in the folder that the app saves to. A tap is lost if the list is still loading.
