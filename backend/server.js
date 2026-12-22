@@ -13,6 +13,7 @@ const root = path.join(__dirname, '..');
 const PAGES = {
   '/': ['frontend/index.html', 'text/html; charset=utf-8'], '/page.js': ['frontend/page.js', 'text/javascript; charset=utf-8'],
   '/chess.js': ['shared/chess.js', 'text/javascript; charset=utf-8'], '/zip.js': ['shared/zip.js', 'text/javascript; charset=utf-8'],
+  '/password.js': ['frontend/password.js', 'text/javascript; charset=utf-8'], '/zxcvbn.js': ['shared/zxcvbn.js', 'text/javascript; charset=utf-8'],
   '/cat.jpg': ['frontend/cat.jpg', 'image/jpeg'],
 };
 

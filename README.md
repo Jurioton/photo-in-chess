@@ -88,11 +88,13 @@ Each part of the page works by itself with its own file, or uses the result of t
 Part 3 saves the games in `games/<photo name>/` inside the app's folder. It never writes over an earlier folder. Keep the size in the file names from parts 1 and 2: it tells the next part where the black border is.
 
 > [!IMPORTANT]
-> A forgotten password can't be recovered, and without it the photo can't be rebuilt. Use a long one: anyone who has the games can try passwords on their own computer for as long as they like.
+> A forgotten password can't be recovered, and without it the photo can't be rebuilt. Use a strong one: anyone who has the games can try passwords on their own computer for as long as they like. The page shows how strong your password is and can create a strong one for you. Save it somewhere safe.
 
 ## What the password protects
 
 Each part is encrypted on its own with AES-256-GCM. The key is made from your password with PBKDF2 (SHA-256, 600,000 rounds). Both come from the Web Crypto tools built into Node.js and browsers.
+
+The strength is estimated in the page itself with [zxcvbn](https://github.com/dropbox/zxcvbn) (MIT license), which knows common passwords, names, words and keyboard patterns. Your password never leaves your computer.
 
 Knowing the order of the games doesn't help anyone without the password. The games are numbered in a random order, because the length of a game shows how much detail its part has.
 
@@ -107,7 +109,7 @@ frontend/            the page
 backend/server.js    the server and its addresses
 backend/parts.js     the four parts, from files to files
 backend/lib/         resizing, splitting, coloured ASCII, packing, the password and chess moves
-shared/              chess rules and .zip files, used by both sides
+shared/              chess rules, .zip files and the password strength library
 docs/                the pictures on this page
 ```
 
