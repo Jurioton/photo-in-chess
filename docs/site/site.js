@@ -11,7 +11,7 @@ const APPS = [
   { id: 'windows', name: 'Windows', piece: 4, needs: 'Windows 10 or 11, 64-bit. 130\u00a0MB', live: true, files: [['Download', 'Photo-in-Chess-Windows.exe']] },
   { id: 'mac', name: 'Mac', piece: 3, needs: 'macOS 13 or newer. Apple silicon means M1 or later. 130 to 138\u00a0MB', live: true, files: [['Apple silicon', 'Photo-in-Chess-Mac-arm64.dmg'], ['Intel', 'Photo-in-Chess-Mac-x64.dmg']] },
   { id: 'linux', name: 'Linux', piece: 2, needs: '.deb for Ubuntu, Debian and Mint, AppImage for others. 117 to 136\u00a0MB', live: true, files: [['Get the .deb', 'Photo-in-Chess-Linux.deb'], ['Get the AppImage', 'Photo-in-Chess-Linux.AppImage']] },
-  { id: 'android', name: 'Android', piece: 1, needs: 'Android 10 or newer. The new look and Play chess are coming in the next version. 0.6\u00a0MB', live: true, files: [['Download', 'Photo-in-Chess-Android.apk']] },
+  { id: 'android', name: 'Android', piece: 1, needs: 'Android 10 or newer. For phones and tablets. 1.8\u00a0MB', live: true, files: [['Download', 'Photo-in-Chess-Android.apk']] },
 ];
 const ua = navigator.userAgent;
 const mine = /Android/.test(ua) ? 'android' : /iPhone|iPad/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1) ? '' : /Windows/.test(ua) ? 'windows' : /Mac/.test(ua) ? 'mac' : /Linux/.test(ua) && !/CrOS/.test(ua) ? 'linux' : '';
@@ -22,6 +22,8 @@ $('#apps').innerHTML = APPS.map(a => `<article class="app${a.id === mine ? ' min
 const ready = APPS.filter(a => a.live).length;
 $('#ready').textContent = ready === APPS.length ? 'Free for all four systems. No account needed.' : ready ? `Free, with no account needed. ${APPS.filter(a => !a.live).map(a => a.name).join(' and ')} is on its way.` : 'The apps are being finished now. Each download appears here as soon as it is ready.';
 if (APPS.some(a => a.id === mine && !a.live)) $('#get small').textContent = 'Coming soon for your device';
+const help = mine && $('#help-' + mine);
+if (help) help.open = true;
 const my = APPS.find(a => a.id === mine && a.live);
 if (my) {
   $('#get b').textContent = 'Download for ' + my.name;
@@ -262,7 +264,7 @@ function watchOn(dt) {
 }
 
 // ---------- The app's screens ----------
-const looks = $$('#looks button'), shots = $$('#shots img');
+const looks = $$('#looks button'), shots = $$('#shots > *');
 let look = 0, turnAt = 0;
 function showLook(n) {
   look = n; turnAt = Date.now() + 6000;
@@ -272,7 +274,7 @@ function showLook(n) {
 let chosen = false;                               // once someone picks a screen, it stays
 looks.forEach((b, i) => b.onclick = () => { chosen = true; showLook(i); });
 showLook(0);
-setInterval(() => { if (playing && !chosen && shown.has('shots') && Date.now() > turnAt) showLook((look + 1) % 3); }, 500);
+setInterval(() => { if (playing && !chosen && shown.has('shots') && Date.now() > turnAt) showLook((look + 1) % shots.length); }, 500);
 watch.observe($('#shots'));
 
 // ---------- Losing games ----------

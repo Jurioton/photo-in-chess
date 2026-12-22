@@ -9,9 +9,9 @@
 <meta property="og:title" content="Photo in Chess">
 <meta property="og:description" content="Hide a photo inside 128 chess games, then bring it back with your password.">
 <meta property="og:image" content="https://jurioton.github.io/photo-in-chess/step-2-split.png">
-<link rel="icon" href="site/icon.png?v=4">
+<link rel="icon" href="site/icon.png?v=5">
 <link rel="preload" href="site/nunito.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="site/style.css?v=4">
+<link rel="stylesheet" href="site/style.css?v=5">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the page</a>
@@ -26,7 +26,7 @@
 </svg>
 
 <header class="bar">
-  <a class="brand" href="#top"><img src="site/icon.png?v=4" width="40" height="40" alt="">Photo in Chess</a>
+  <a class="brand" href="#top"><img src="site/icon.png?v=5" width="40" height="40" alt="">Photo in Chess</a>
   <nav aria-label="Main"><a href="#how">How it works</a><a href="#app">The app</a><a href="#safety">Safety</a><a href="#about">About</a></nav>
   <a class="btn small" href="#download">Download</a>
 </header>
@@ -98,17 +98,19 @@
 
 <section class="app-look" id="app">
   <h2>A chess app as well as a photo locker</h2>
-  <p class="lead">This is Photo in Chess on a computer.</p>
+  <p class="lead">This is Photo in Chess on a computer and on a phone.</p>
   <div class="cols screens">
     <ul id="looks">
       <li><button type="button"><b>Make the games</b><span>Follow the work on the board while your photo appears square by square. The app checks your password and can create a strong one.</span></button></li>
       <li><button type="button"><b>Replay every game</b><span>Pick a part of the photo to see its coloured ASCII, then step through the game that holds it.</span></button></li>
       <li><button type="button"><b>Play chess yourself</b><span>Take a break with a game against Stockfish at Easy, Medium or Hard. It works without the internet.</span></button></li>
+      <li><button type="button"><b>Take it on your phone</b><span>The Android app has the same tools and the same chess game, laid out for a small screen.</span></button></li>
     </ul>
     <div id="shots">
       <img src="site/app-making-games.webp" width="1600" height="1071" loading="lazy" alt="The app making the games: a chess board with the cat photo showing through, beside the password and a progress bar">
       <img src="site/app-game-viewer.webp" width="1600" height="1071" loading="lazy" alt="The app replaying one of the games, with its list of moves and its part of the photo in ASCII">
       <img src="site/app-play-chess.webp" width="1600" height="1071" loading="lazy" alt="A new game of chess against Stockfish in the app">
+      <div class="phones"><img src="site/android-making-games.webp" width="786" height="1580" loading="lazy" alt="The Android app making the games, with the cat photo showing through the board"><img src="site/android-play-levels.webp" width="786" height="1580" loading="lazy" alt="Choosing a level and a colour for a chess game in the Android app"></div>
     </div>
   </div>
 </section>
@@ -149,10 +151,10 @@
       <p>The apps don’t have a paid developer certificate, so your system can’t confirm who made them. That warning is expected. Download only from this page, and read <a href="https://github.com/Jurioton/photo-in-chess">the code</a> if you want to check what the app does.</p>
     </div>
     <div>
-      <details><summary>Open it on Windows</summary><p>If you see “Windows protected your PC”, choose <b>More info</b>, then <b>Run anyway</b>.</p></details>
-      <details><summary>Open it on a Mac</summary><p>Open the .dmg, drag the app into Applications and open it. When the Mac blocks it, go to <b>System Settings → Privacy &amp; Security</b>, scroll down and choose <b>Open Anyway</b>.</p></details>
-      <details><summary>Open it on Linux</summary><p>Install the .deb with your software app. For the AppImage, right-click it, open <b>Properties</b> and allow it to run as a program.</p></details>
-      <details><summary>Open it on Android</summary><p>Open the .apk. If Android asks, allow your browser to install apps, then go back and choose <b>Install</b>. You can turn that permission off again afterwards.</p></details>
+      <details id="help-windows"><summary>Open it on Windows</summary><p>If you see “Windows protected your PC”, choose <b>More info</b>, then <b>Run anyway</b>.</p></details>
+      <details id="help-mac"><summary>Open it on a Mac</summary><p>Open the .dmg, drag the app into Applications and open it. When the Mac blocks it, go to <b>System Settings → Privacy &amp; Security</b>, scroll down and choose <b>Open Anyway</b>.</p></details>
+      <details id="help-linux"><summary>Open it on Linux</summary><p>Install the .deb with your software app. For the AppImage, right-click it, open <b>Properties</b> and allow it to run as a program.</p></details>
+      <details id="help-android"><summary>Install it on Android</summary><ol><li>Tap <b>Download</b>. If the page seems stuck afterwards, the file may already be on your phone.</li><li>Open your <b>Files</b> app, go to <b>Downloads</b> and tap <b>Photo-in-Chess-Android.apk</b>.</li><li>If Android asks, allow installs from this source, then go back.</li><li>Tap <b>Install</b>. You can turn the permission off again afterwards.</li></ol></details>
     </div>
   </div>
 </section>
@@ -184,7 +186,7 @@
   <span><a href="https://github.com/Jurioton/photo-in-chess">Source code</a><a href="https://github.com/Jurioton/photo-in-chess/issues">Report a problem</a><a href="https://github.com/Jurioton/photo-in-chess/blob/main/LICENSE">BSD 2-Clause license</a></span>
 </footer>
 <!-- Raise ?v= whenever a file in site/ changes, so browsers do not keep using their old copy. -->
-<script src="site/games.js?v=4"></script>
-<script src="site/site.js?v=4"></script>
+<script src="site/games.js?v=5"></script>
+<script src="site/site.js?v=5"></script>
 </body>
 </html>

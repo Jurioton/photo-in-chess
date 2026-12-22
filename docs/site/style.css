@@ -76,7 +76,9 @@ section{padding-block:clamp(56px,7vw,104px)}
 #pick button{min-height:48px;padding:8px 20px;border:0;border-radius:12px;background:#dad8b4;color:var(--dark);font:900 17px/1.2 Nunito,system-ui,sans-serif;cursor:pointer}#pick button:hover{background:#cfcda3}#pick button[aria-pressed=true]{background:var(--green);color:#fff}
 .app-look h2{margin-bottom:12px}.app-look .screens{grid-template-columns:minmax(0,1fr) minmax(0,2.100fr);gap:clamp(24px,3vw,44px);margin-top:28px}
 .app-look #shots{gap:0;width:100%;border-radius:14px;overflow:hidden;border:6px solid #4a453f;background:var(--deep)}
-#shots img{grid-area:1/1;width:100%;height:auto;opacity:0;transform:translateX(24px);transition:opacity .45s,transform .5s cubic-bezier(.2,.9,.3,1)}#shots img.on{opacity:1;transform:none}
+#shots>*{grid-area:1/1;width:100%;height:auto;opacity:0;transform:translateX(24px);transition:opacity .45s,transform .5s cubic-bezier(.2,.9,.3,1)}#shots .on{opacity:1;transform:none}
+#shots .phones{height:100%;aspect-ratio:1600/1071;display:flex;justify-content:center;gap:6%;padding:3% 0;background:repeating-conic-gradient(var(--square) 0 25%,var(--cream) 0 50%) 0 0/25% 37.340%}
+.phones img{height:100%;width:auto;border:5px solid #171513;border-radius:18px;background:#171513}
 .lose{background:var(--deep)}
 #tiles{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;width:100%;aspect-ratio:512/320;align-content:stretch;justify-items:stretch!important}
 #tiles span{background:url(../step-1-resize.jpg);border-radius:3px;cursor:pointer;transition:transform .55s cubic-bezier(.5,-.3,.7,1),opacity .55s}
@@ -96,7 +98,7 @@ section{padding-block:clamp(56px,7vw,104px)}
 .app .soon{display:grid;place-items:center;min-height:50px;border-radius:12px;background:var(--deep);color:var(--dim);font-weight:800;margin-bottom:5px}
 .app.mine{box-shadow:0 0 0 4px var(--leaf)}.app .you{position:absolute;top:12px;left:12px;background:var(--dark);color:#fff;border-radius:8px;padding:4px 10px;font-size:14px;font-weight:800}
 .help{align-items:start}.help>div:last-child{gap:8px;width:100%}
-details{width:100%;background:var(--deep);border-radius:12px}summary{cursor:pointer;padding:13px 18px;font-weight:900;font-size:18px}details p{padding:0 18px 16px;color:var(--dim)}
+details{width:100%;background:var(--deep);border-radius:12px}summary{cursor:pointer;padding:13px 18px;font-weight:900;font-size:18px}details ol{margin:0;padding:0 20px 16px 40px;color:var(--dim)}details li{padding-block:3px}details p{padding:0 18px 16px;color:var(--dim)}
 
 .ask{background:var(--cream);color:var(--dark)}.ask h2{margin-bottom:32px}
 .cols h3+p{margin-top:-6px}
