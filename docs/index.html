@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Photo in Chess</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A free app that hides a photo inside 128 chess games and brings it back with your password. For Windows, Mac, Linux and Android.">
+<meta name="theme-color" content="#262421">
+<meta property="og:title" content="Photo in Chess">
+<meta property="og:description" content="Hide a photo inside 128 chess games, then bring it back with your password.">
+<meta property="og:image" content="https://jurioton.github.io/photo-in-chess/step-2-split.png">
+<link rel="icon" href="site/icon.png">
+<link rel="preload" href="site/nunito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+
+<svg width="0" height="0" class="defs" aria-hidden="true">
+  <symbol id="p1" viewBox="0 0 45 45"><path d="M18.5 22h8c0 5.500 2.500 8.500 5 11h-18c2.500-2.500 5-5.500 5-11z"/><rect x="14.500" y="19.500" width="16" height="4" rx="2"/><circle cx="22.500" cy="13.500" r="6.800"/><path d="M11 39.500h23a2 2 0 0 0 2-2c0-3-3-4.500-5-5.500H14c-2 1-5 2.500-5 5.500a2 2 0 0 0 2 2z"/></symbol>
+  <symbol id="p2" viewBox="0 0 45 45"><path d="M13.500 33c0-7 6-9 7.500-14.500-3 .5-5 2-7 4-1.500 1.500-4.300 1-5.300-1-.8-1.600-.2-2.900.8-4.200 1.900-2.500 3-5 5-7 1.500-1.500 3-2.300 4.800-2.800l1.200-4 4.300 3.200C31.500 8.500 35 15 35 22c0 5-1.500 8-3 11z"/><circle class="eye" cx="18.500" cy="13" r="1.500"/><path class="line" d="M26.500 11.500c3.500 3 5 7.500 4.500 13"/><path d="M11 39.500h23a2 2 0 0 0 2-2c0-3-3-4.500-5-5.500H14c-2 1-5 2.500-5 5.500a2 2 0 0 0 2 2z"/></symbol>
+  <symbol id="p3" viewBox="0 0 45 45"><path d="M19 25h7l4.500 8h-16z"/><path d="M22.500 8c5.500 4 8.500 8 8.500 12 0 3-2.500 5-5 5.500h-7c-2.500-.5-5-2.500-5-5.500 0-4 3-8 8.500-12z"/><circle cx="22.500" cy="6.500" r="2.700"/><path class="line" d="M25.500 12.500l-4 6.500"/><path d="M11 39.500h23a2 2 0 0 0 2-2c0-3-3-4.500-5-5.500H14c-2 1-5 2.500-5 5.500a2 2 0 0 0 2 2z"/></symbol>
+  <symbol id="p4" viewBox="0 0 45 45"><path d="M16 19h13l1.500 14h-16z"/><path d="M12 7.500h5v3.500h3.300V7.500h4.400V11H28V7.500h5V16l-3 3.500H15L12 16z"/><path d="M11 39.500h23a2 2 0 0 0 2-2c0-3-3-4.500-5-5.500H14c-2 1-5 2.500-5 5.500a2 2 0 0 0 2 2z"/></symbol>
+  <symbol id="p5" viewBox="0 0 45 45"><path d="M14 26h17l1 7H13z"/><path d="M8.500 13l5.500 14h17l5.500-14-6 6.500-1.500-10-4.500 8.500-2-10-2 10-4.500-8.500-1.500 10z"/><circle cx="8.300" cy="12" r="2.200"/><circle cx="15.800" cy="8.500" r="2.200"/><circle cx="22.500" cy="7" r="2.200"/><circle cx="29.200" cy="8.500" r="2.200"/><circle cx="36.700" cy="12" r="2.200"/><path d="M11 39.500h23a2 2 0 0 0 2-2c0-3-3-4.500-5-5.500H14c-2 1-5 2.500-5 5.500a2 2 0 0 0 2 2z"/></symbol>
+  <symbol id="p6" viewBox="0 0 45 45"><path d="M21 2.500h3v3h3v3h-3v5h-3v-5h-3v-3h3z"/><path d="M14 27h17l1 6H13z"/><path d="M22.500 13.500c6-4.500 13.500-1.500 13.500 4.500 0 5-4 6.500-5 10H14c-1-3.500-5-5-5-10 0-6 7.500-9 13.500-4.500z"/><path class="line" d="M22.500 14v13"/><path d="M11 39.500h23a2 2 0 0 0 2-2c0-3-3-4.500-5-5.500H14c-2 1-5 2.500-5 5.500a2 2 0 0 0 2 2z"/></symbol>
+</svg>
+
+<header class="bar">
+  <a class="brand" href="#top"><img src="site/icon.png" width="40" height="40" alt="">Photo in Chess</a>
+  <nav aria-label="Main"><a href="#how">How it works</a><a href="#safety">Safety</a><a href="#about">About</a></nav>
+  <a class="btn small" href="#download">Download</a>
+</header>
+
+<main id="main">
+<section class="hero" id="top">
+  <div class="boardwrap">
+    <div id="board" class="board" role="img" aria-label="A chess game being played. Each square a piece uses turns into part of a cat photo, until the whole cat shows."></div>
+    <div class="under"><span id="now"></span><button class="quiet pause" type="button">Pause</button></div>
+  </div>
+  <div class="pitch">
+    <h1>Hide a photo inside chess games</h1>
+    <p>Photo in Chess turns your picture into 128 legal chess games. Only the games and your password bring it back.</p>
+    <a class="btn big" id="get" href="#download"><svg viewBox="0 0 45 45" aria-hidden="true" class="w"><use href="#p2"/></svg><span><b>Get the app</b><small>Windows, Mac, Linux and Android</small></span></a>
+    <a class="btn big dark" href="#how"><svg viewBox="0 0 45 45" aria-hidden="true" class="w"><use href="#p4"/></svg><span><b>See how it works</b><small>Watch a photo become chess</small></span></a>
+    <p class="fine">Free and open source. Your photos stay on your device.</p>
+  </div>
+</section>
+
+<section class="why" id="why">
+  <div class="cols">
+    <div class="reveal">
+      <h2>A private photo that looks like a chess collection</h2>
+      <p>Most locked files look locked. Here, the photo becomes a folder of <code>.pgn</code> files, the format chess players use to save and share games. Chess programs can open them and play through the moves.</p>
+      <p>Use it to keep a photo private, or to send one to a friend who knows the password. It is also a playful way to see how pictures, codes and chess fit together.</p>
+      <p class="note">The moves are chosen by your photo, not by a player. They are always legal, but someone who knows chess will notice they are strange.</p>
+    </div>
+    <div class="folder reveal" aria-hidden="true">
+      <div class="tab"><i></i>cat</div>
+      <div class="files"><div id="files"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="how" id="how">
+  <h2>From photo to chess, and back</h2>
+  <div class="cols stagecols">
+    <canvas id="stage" width="1024" height="1024" role="img" aria-label="The cat photo going through each step"></canvas>
+    <div>
+      <ol id="steps">
+        <li><button type="button"><b>Resize</b><span>The longest side becomes 512 pixels, and black fills the rest of the square.</span><i></i></button></li>
+        <li><button type="button"><b>Split</b><span>The square is cut into 128 numbered parts.</span><i></i></button></li>
+        <li><button type="button"><b>Draw in coloured ASCII</b><span>Letters and symbols redraw every part in its own colours.</span><i></i></button></li>
+        <li><button type="button"><b>Play as chess</b><span>Your password encrypts each part. The result picks every move of one game.</span><i></i></button></li>
+        <li><button type="button"><b>Bring it back</b><span>The app replays the games, reads the choices and rebuilds the photo.</span><i></i></button></li>
+      </ol>
+      <button class="quiet pause" type="button">Pause</button>
+    </div>
+  </div>
+  <dl class="facts">
+    <div class="reveal"><dt>likeness for the sample cat, against the resized photo</dt><dd>99.4%</dd></div>
+    <div class="reveal"><dt>for its whole folder of 128 games</dt><dd>416 KB</dd></div>
+    <div class="reveal"><dt>in a typical game of the cat</dt><dd>350 moves</dd></div>
+  </dl>
+</section>
+
+<section class="watch" id="watch">
+  <div class="top"><h2>Watch one game become one piece</h2>
+  <p class="lead">These are real games the app made from this photo, played from the first move to the last.</p>
+  <div class="row" id="pick" role="group" aria-label="Choose a piece of the photo"></div></div>
+  <div class="cols">
+    <div><div id="play" class="board" role="img" aria-label="A real game from the app being played"></div>
+      <div class="under"><span id="count"></span><button class="quiet pause" type="button">Pause</button></div></div>
+    <div><canvas id="where" width="1024" height="640" role="img" aria-label="The cat photo, with the piece this game holds lit up"></canvas>
+      <canvas id="piece" width="1024" height="512" role="img" aria-label="The piece, filling in as the game is played"></canvas>
+      <p class="fine">The app needs the whole game and your password before it can open a piece. Here it fills in as the moves go by, so you can follow along.</p></div>
+  </div>
+</section>
+
+<section class="lose" id="lose">
+  <div class="cols">
+    <div class="reveal">
+      <h2>Lose a game, lose only its piece</h2>
+      <p>Every game holds its own part of the photo. If one goes missing, the rest still open, and the app tells you what is gone.</p>
+      <p>Tap the photo to throw a game away.</p>
+      <div class="row"><button class="btn" id="drop" type="button">Lose 5 games</button><button class="btn dark" id="restore" type="button">Bring them back</button></div>
+      <p id="left" role="status">All 128 games are here.</p>
+    </div>
+    <div id="tiles" role="img" aria-label="The cat photo made of tiles"></div>
+  </div>
+</section>
+
+<section class="safety" id="safety">
+  <h2>How hard is it to decode?</h2>
+  <p class="lead">The 128 games are saved in a random order. This is how many orders are possible:</p>
+  <p id="orders" aria-label="128 factorial, about 3.9 times 10 to the power of 215"></p>
+  <p class="lead"><b>128! is about 3.9 × 10<sup>215</sup>,</b> a number with 216 digits.</p>
+  <div class="cols three">
+    <div class="reveal"><h3>The password does the protecting</h3><p>The order is a striking number, but it isn’t the lock. Each part is encrypted with AES-256-GCM, and the right password also puts the games in order.</p></div>
+    <div class="reveal"><h3>Guessing is made slow</h3><p>Your password goes through 600,000 rounds of PBKDF2 before it becomes a key, so every guess takes real work. A long password matters most, because a short one can still be guessed.</p></div>
+    <div class="reveal"><h3>There is no spare key</h3><p>A forgotten password can’t be recovered, and nobody can reset it. The folder also carries the photo’s name, so rename it if that gives something away.</p></div>
+  </div>
+</section>
+
+<section class="download" id="download">
+  <h2>Download Photo in Chess</h2>
+  <p class="lead" id="ready"></p>
+  <div id="apps"></div>
+  <noscript><p class="lead">Find every download on the <a href="https://github.com/Jurioton/photo-in-chess/releases">releases page</a>.</p></noscript>
+  <div class="cols help">
+    <div>
+      <h3>Your device will warn you the first time</h3>
+      <p>The apps don’t have a paid developer certificate, so your system can’t confirm who made them. That warning is expected. Download only from this page, and read <a href="https://github.com/Jurioton/photo-in-chess">the code</a> if you want to check what the app does.</p>
+    </div>
+    <div>
+      <details><summary>Open it on Windows</summary><p>If you see “Windows protected your PC”, choose <b>More info</b>, then <b>Run anyway</b>.</p></details>
+      <details><summary>Open it on a Mac</summary><p>Open the .dmg, drag the app into Applications and open it. When the Mac blocks it, go to <b>System Settings → Privacy &amp; Security</b>, scroll down and choose <b>Open Anyway</b>.</p></details>
+      <details><summary>Open it on Linux</summary><p>Install the .deb with your software app. For the AppImage, right-click it, open <b>Properties</b> and allow it to run as a program.</p></details>
+      <details><summary>Open it on Android</summary><p>Open the .apk. If Android asks, allow your browser to install apps, then go back and choose <b>Install</b>. You can turn that permission off again afterwards.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="ask" id="questions">
+  <h2>Good to know</h2>
+  <div class="cols three">
+    <div class="reveal"><h3>Keep your original</h3><p>The rebuilt photo is at most 512 pixels on its longest side. It looks very close to the resized photo, but it doesn’t replace the full-size one.</p></div>
+    <div class="reveal"><h3>Choose the folder’s size</h3><p>In tests on 11 photos, the best setting took from 304 KB to 1.2 MB. Accept a little less likeness and the folder gets smaller.</p></div>
+    <div class="reveal"><h3>Send the whole folder</h3><p>Put the games in a .zip before you send them. Your friend opens it in the app with the same password. Share the password some other way.</p></div>
+  </div>
+</section>
+
+<section class="about" id="about">
+  <div class="cols">
+    <div class="mate" aria-hidden="true"><svg viewBox="0 0 45 45" class="b"><use href="#p5"/></svg><svg viewBox="0 0 45 45" class="w"><use href="#p2"/></svg><svg viewBox="0 0 45 45" class="b"><use href="#p1"/></svg></div>
+    <div class="reveal">
+      <h2>Hi, I’m Jubair</h2>
+      <p>I’m a computer science student interested in computer vision and machine learning, especially how models learn to understand images. I also love chess.</p>
+      <p>This project brings the two together: it takes a photo, hides it inside 128 chess games, and brings it back.</p>
+      <a class="btn" href="https://github.com/Jurioton">See my GitHub</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <span>Photo in Chess, made by Jubair</span>
+  <span><a href="https://github.com/Jurioton/photo-in-chess">Source code</a><a href="https://github.com/Jurioton/photo-in-chess/issues">Report a problem</a><a href="https://github.com/Jurioton/photo-in-chess/blob/main/LICENSE">BSD 2-Clause license</a></span>
+</footer>
+<script src="site/games.js"></script>
+<script src="site/site.js"></script>
+</body>
+</html>
