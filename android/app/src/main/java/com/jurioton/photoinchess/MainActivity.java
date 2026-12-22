@@ -56,7 +56,7 @@ public class MainActivity extends Activity {
         storage = new Storage(this);
         background.execute(() -> CacheFiles.clear(this));
         root = new FrameLayout(this);
-        root.setBackgroundColor(getColor(R.color.red));
+        root.setBackgroundColor(getColor(R.color.dark));
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             if (Build.VERSION.SDK_INT < 30) return v.onApplyWindowInsets(insets);
             Insets i = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
@@ -96,14 +96,14 @@ public class MainActivity extends Activity {
                 if (!HOST.equals(r.getUrl().getHost()) || path.contains("..")) throw new IOException(path);
                 byte[] folder = picked.remove(path);
                 InputStream in = folder != null ? new ByteArrayInputStream(folder) : getAssets().open("page" + path);
-                return new WebResourceResponse(typeOf(path), path.matches(".*\\.(html|js)") ? "utf-8" : null, in);
+                return new WebResourceResponse(typeOf(path), path.matches(".*\\.(html|js|css)") ? "utf-8" : null, in);
             } catch (IOException e) {
                 return new WebResourceResponse("text/plain", "utf-8", 404, "Not found", null, new ByteArrayInputStream(new byte[0]));
             }
         }
 
         private String typeOf(String path) {
-            return path.endsWith(".html") ? "text/html" : path.endsWith(".js") ? "text/javascript" : path.endsWith(".jpg") ? "image/jpeg"
+            return path.endsWith(".html") ? "text/html" : path.endsWith(".js") ? "text/javascript" : path.endsWith(".css") ? "text/css" : path.endsWith(".jpg") ? "image/jpeg"
                 : path.endsWith(".woff2") ? "font/woff2" : "application/octet-stream";
         }
 

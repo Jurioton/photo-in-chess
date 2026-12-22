@@ -38,6 +38,7 @@ async function page(expression) {
   if (d.error || d.result.exceptionDetails) throw new Error(JSON.stringify(d.error || d.result.exceptionDetails));
   return d.result.result.value;
 }
+const open = n => page(`document.querySelector('.tab[data-go="${n}"]').click()`);          // the screen of one part
 const click = what => page(`document.getElementById('${what}').click()`);
 const text = what => page(`document.getElementById('${what}')?.textContent || ''`);     // '' while the page is still loading
 const idle = seconds => until('the page to finish', () => page(`!document.body.classList.contains('busy')`), seconds);
@@ -110,7 +111,6 @@ async function pickFolder(name) {
   say('A HEIC photo from the phone');
   await click('f1'); await sleep(2000); shot('picker'); await pick([/^Download$/, /^test$/], /holiday/); await chosen(1, 'holiday');
   await expect(1, /^1200 × 800 is now 512 × 341/); shot('heic');
-  await page('document.querySelector("#p1").scrollIntoView()');
 
   say('Parts 1 and 2: save, then choose what was saved');
   await click('s1'); await idle(); await expect(1, /^Saved in Pictures/);
@@ -128,10 +128,10 @@ async function pickFolder(name) {
 
   say('Part 3 at the usual setting');
   await click('pwmake'); assert.match(await text('strengtht'), /^Strong/); await click('pwcopy'); await sleep(1000);
-  await page('document.querySelector("#pw").scrollIntoView()'); await sleep(500); shot('password-help');
+  await open(3); await page('document.querySelector("#pw").scrollIntoView()'); await sleep(500); shot('password-help');
   assert.match(await text('pwsaid'), /^Copied/);
   await page(`document.getElementById('pw').value = document.getElementById('pw2').value = '${PASSWORD}'`);
-  let t = Date.now(); await click('go3'); await sleep(3000); await page('document.querySelector("#p3").scrollIntoView()'); shot('making');
+  let t = Date.now(); await click('go3'); await sleep(3000); shot('making');
   shell('input keyevent HOME'); await sleep(5000); shell(`am start -n ${APP}/.MainActivity`);     // another app for a moment
   await idle(900); say('took', (Date.now() - t) / 1000, 's;', await text('n3a'), await text('n3b')); await expect(3, /^128 games are ready/); shot('games');
   await page('document.querySelector("#look").scrollIntoView()'); await sleep(500); shot('board');
@@ -168,7 +168,7 @@ async function pickFolder(name) {
   await page(`document.getElementById('askpw').value = '${PASSWORD}'`); await click('askok'); await idle(300); await expect(4, /^All 128 games were read/);
   const phone = await pixels('c4');
   assert(back.px.every((v, i) => v === phone[i]), 'the phone and the computer rebuilt different photos');
-  await page('document.querySelector("#p4").scrollIntoView()'); await sleep(500); shot('rebuilt');
+  await open(4); await sleep(500); shot('rebuilt');
   await click('s4'); await idle(); await expect(4, /^Saved in Pictures/);
 
   say('Games made by the computer version, from a .zip');
